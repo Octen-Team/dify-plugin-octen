@@ -19,7 +19,8 @@ from octen import (
 SUMMARY_LIMIT = 4000
 SNIPPET_LIMIT = 300
 TRUNCATED_NOTE = "(truncated: see the JSON output for every result)"
-_SNIPPET_KEYS = ("highlight", "highlights", "summary", "description", "snippet", "content", "full_content", "text")
+_SNIPPET_KEYS = ("highlight", "highlights", "summary", "description", "address", "snippet", "content", "full_content", "text")
+_LINK_KEYS = ("url", "website", "source_page")
 
 
 class OctenToolError(Exception):
@@ -98,7 +99,8 @@ def friendly_error(exc: Exception, secret: str | None = None) -> str:
 
 def _items(node: Any) -> Generator[dict, None, None]:
     if isinstance(node, dict):
-        if isinstance(node.get("url"), str) or isinstance(node.get("title"), str):
+        # Place, company and storyline cards are named rather than titled.
+        if any(isinstance(node.get(k), str) for k in ("url", "title", "name")):
             yield node
             return
         for value in node.values():
@@ -123,9 +125,10 @@ def _snippet(item: dict) -> str:
 def summarize(data: Any, limit: int = SUMMARY_LIMIT) -> str:
     lines: list[str] = []
     for n, item in enumerate(_items(data.get("data", data) if isinstance(data, dict) else data), 1):
-        entry = f"{n}. {item.get('title') or item.get('name') or item.get('url')}"
-        if item.get("url"):
-            entry += f"\n   {item['url']}"
+        link = next((item[k] for k in _LINK_KEYS if isinstance(item.get(k), str) and item[k]), None)
+        entry = f"{n}. {item.get('name') or item.get('title') or link}"
+        if link:
+            entry += f"\n   {link}"
         snippet = _snippet(item)
         if snippet:
             entry += f"\n   {snippet}"

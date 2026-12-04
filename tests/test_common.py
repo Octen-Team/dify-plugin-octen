@@ -121,3 +121,29 @@ def test_run_turns_sdk_errors_into_tool_errors(fake_octen):
     with pytest.raises(OctenToolError) as e:
         list(_EchoTool.from_credentials({"api_key": KEY})._invoke({"query": "q"}))
     assert KEY not in str(e.value)
+
+
+def test_summarize_place_cards_use_name_website_and_address():
+    data = {"data": {"places": [{"name": "Blue Bottle", "address": "66 Mint St", "website": "https://bb.com", "rating": 4.5}]}}
+    text = summarize(data)
+    assert "Blue Bottle" in text and "https://bb.com" in text and "66 Mint St" in text
+
+
+def test_summarize_people_show_the_name_not_the_role():
+    data = {"data": {"entities": [{"name": "Nvidia", "description": "Chip maker",
+                                   "key_people": [{"name": "Jensen Huang", "title": "CEO"}]}]}}
+    text = summarize(data)
+    assert text.startswith("1. Nvidia")
+    assert "1. CEO" not in text
+
+
+def test_summarize_storylines_keep_name_and_summary():
+    data = {"data": {"subjects": [{"name": "Export rules", "summary": "New limits on chips",
+                                   "sub_news": [{"title": "t", "url": "https://n.com"}]}]}}
+    text = summarize(data)
+    assert "Export rules" in text and "New limits on chips" in text
+
+
+def test_summarize_link_falls_back_to_source_page():
+    data = {"data": {"results": [{"title": "Clip", "source_page": "https://v.com/watch"}]}}
+    assert "https://v.com/watch" in summarize(data)
