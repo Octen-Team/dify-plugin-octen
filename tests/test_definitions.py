@@ -47,6 +47,8 @@ def test_manifest_points_to_this_plugin():
 
 def test_each_tool_declares_the_result_output():
     for path in TOOL_FILES:
+        if path.stem == "octen_search":
+            continue  # the 0.0.x tool keeps its JSON output for existing workflows
         schema = yaml.safe_load(path.read_text()).get("output_schema") or {}
         assert schema.get("properties", {}).get("result", {}).get("type") == "object", path.name
 
@@ -55,3 +57,9 @@ def test_agents_can_pass_place_coordinates():
     params = {p["name"]: p for p in yaml.safe_load((ROOT / "tools/place_search.yaml").read_text())["parameters"]}
     for name in ("latitude", "longitude", "radius"):
         assert params[name]["form"] == "llm", name
+
+
+def test_credential_keeps_the_marketplace_field_name():
+    # Marketplace octen/octen 0.0.2 saved the key as octen_api_key; renaming it drops users' keys on upgrade.
+    provider = yaml.safe_load((ROOT / "provider/octen.yaml").read_text())
+    assert list(provider["credentials_for_provider"]) == ["octen_api_key"]

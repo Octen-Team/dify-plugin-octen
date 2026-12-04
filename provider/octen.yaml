@@ -10,7 +10,7 @@ identity:
   tags:
   - search
 credentials_for_provider:
-  api_key:
+  octen_api_key:
     type: secret-input
     required: true
     label:
@@ -32,6 +32,7 @@ tools:
 - tools/video_search.yaml
 - tools/design_search.yaml
 - tools/extract.yaml
+- tools/octen_search.yaml
 extra:
   python:
     source: provider/octen.py
