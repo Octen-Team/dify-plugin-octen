@@ -1,0 +1,123 @@
+from collections.abc import Generator
+
+import pytest
+from dify_plugin import Tool
+from dify_plugin.entities.tool import ToolInvokeMessage
+from octen import (
+    OctenAPIError,
+    OctenAuthenticationError,
+    OctenConnectionError,
+    OctenRateLimitError,
+    OctenTimeoutError,
+    OctenValidationError,
+)
+
+from tests.conftest import FakeResponse
+from tools._common import (
+    OctenToolError,
+    drop_unset,
+    friendly_error,
+    parse_choice,
+    parse_int,
+    parse_list,
+    run,
+    summarize,
+)
+
+KEY = "sk-secret-123"
+
+
+@pytest.mark.parametrize("value", [None, "", "   ", ",, ,\n"])
+def test_parse_list_empty_is_none(value):
+    assert parse_list(value) is None
+
+
+def test_parse_list_cleans_separators_and_duplicates():
+    assert parse_list(" a.com, b.com,,a.com\n c.com ,") == ["a.com", "b.com", "c.com"]
+
+
+@pytest.mark.parametrize("value,expected", [(5, 5), (5.0, 5), ("5", 5), (" 7 ", 7)])
+def test_parse_int_coerces(value, expected):
+    assert parse_int(value, "count", 1, 100) == expected
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_parse_int_unset_is_none(value):
+    assert parse_int(value, "count", 1, 100) is None
+
+
+@pytest.mark.parametrize("value", [0, 101, 5.5, "five", True])
+def test_parse_int_out_of_range_or_not_integer(value):
+    with pytest.raises(OctenToolError, match="count must be a whole number from 1 to 100"):
+        parse_int(value, "count", 1, 100)
+
+
+def test_parse_choice():
+    assert parse_choice("week", "time_range", ("day", "week")) == "week"
+    assert parse_choice("", "time_range", ("day", "week")) is None
+    with pytest.raises(OctenToolError, match="time_range must be one of: day, week"):
+        parse_choice("decade", "time_range", ("day", "week"))
+
+
+def test_drop_unset():
+    assert drop_unset(a=1, b=None, c=False, d=0) == {"a": 1, "c": False, "d": 0}
+
+
+@pytest.mark.parametrize(
+    "exc,needle",
+    [
+        (OctenAuthenticationError(f"bad {KEY}"), "API key was rejected"),
+        (OctenRateLimitError("slow down", retry_after=7), "7 seconds"),
+        (OctenAPIError(f"Insufficient balance {KEY}", status_code=403, response_data={"code": 403}), "Insufficient balance"),
+        (OctenTimeoutError("timed out", timeout=30), "timed out"),
+        (OctenConnectionError(f"reset {KEY}"), "could not reach api.octen.ai"),
+        (OctenValidationError(f"count too large {KEY}"), "count too large"),
+    ],
+)
+def test_friendly_error_wording_and_no_key(exc, needle):
+    text = friendly_error(exc, secret=KEY)
+    assert needle in text
+    assert KEY not in text
+
+
+def test_friendly_error_keeps_403_server_message():
+    exc = OctenAPIError("Video Search is in beta: contact us for beta access", status_code=403)
+    assert "beta access" in friendly_error(exc)
+
+
+def test_summarize_lists_title_url_and_snippet():
+    data = {"data": {"results": [{"title": "T1", "url": "https://a.com", "highlight": "first hit"}]}}
+    text = summarize(data)
+    assert "T1" in text and "https://a.com" in text and "first hit" in text
+
+
+def test_summarize_caps_length_with_note():
+    items = [{"title": f"t{i}", "url": f"https://x.com/{i}", "full_content": "x" * 5000} for i in range(100)]
+    text = summarize({"data": {"results": items}})
+    assert len(text) <= 4000
+    assert text.rstrip().endswith("(truncated: see the JSON output for every result)")
+
+
+def test_summarize_with_no_items_says_so():
+    assert summarize({"data": {"results": []}}) == "No results."
+
+
+class _EchoTool(Tool):
+    def _invoke(self, tool_parameters: dict) -> Generator[ToolInvokeMessage, None, None]:
+        yield from run(self, lambda c: c.search.search(query=tool_parameters["query"]))
+
+
+def test_run_yields_json_then_text(fake_octen):
+    big = {"data": {"results": [{"title": "t", "url": "https://a.com", "full_content": "y" * 9000}]}}
+    fake_octen.result = FakeResponse(big)
+    msgs = list(_EchoTool.from_credentials({"api_key": KEY})._invoke({"query": "q"}))
+    assert [m.type for m in msgs] == [ToolInvokeMessage.MessageType.JSON, ToolInvokeMessage.MessageType.TEXT]
+    assert msgs[0].message.json_object == big
+    assert fake_octen.inits[-1]["api_key"] == KEY
+
+
+def test_run_turns_sdk_errors_into_tool_errors(fake_octen):
+    fake_octen.error = OctenAuthenticationError(f"bad {KEY}")
+    with pytest.raises(OctenToolError) as e:
+        list(_EchoTool.from_credentials({"api_key": KEY})._invoke({"query": "q"}))
+    assert KEY not in str(e.value)
