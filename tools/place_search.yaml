@@ -1,0 +1,73 @@
+identity:
+  name: place_search
+  author: octen
+  label:
+    en_US: Place Search
+description:
+  human:
+    en_US: Find places around a point or in a named area, as place cards.
+  llm: Finds real-world places (businesses, points of interest). Name the area in the query, such as 'coffee in Shibuya';
+    returns place cards with address, coordinates, phone, opening hours and rating.
+parameters:
+- name: query
+  type: string
+  required: true
+  label:
+    en_US: Query
+  human_description:
+    en_US: What to search for.
+  form: llm
+  llm_description: The search query, in natural language.
+- name: latitude
+  type: number
+  required: false
+  label:
+    en_US: Latitude
+  human_description:
+    en_US: Center latitude, from -90 to 90. Set together with longitude, or leave both empty and name the area in the query.
+  form: form
+  min: -90
+  max: 90
+- name: longitude
+  type: number
+  required: false
+  label:
+    en_US: Longitude
+  human_description:
+    en_US: Center longitude, from -180 to 180. Set together with latitude.
+  form: form
+  min: -180
+  max: 180
+- name: radius
+  type: number
+  required: false
+  label:
+    en_US: Radius (meters)
+  human_description:
+    en_US: Search radius around the center, from 1 to 50000 meters. Needs latitude and longitude.
+  form: form
+  min: 1
+  max: 50000
+- name: place_count
+  type: number
+  required: false
+  label:
+    en_US: Place cards
+  human_description:
+    en_US: Number of place cards to return, from 1 to 20.
+  form: form
+  default: 5
+  min: 1
+  max: 20
+- name: web_results
+  type: boolean
+  required: false
+  label:
+    en_US: Web results
+  human_description:
+    en_US: Also return web pages about the places.
+  form: form
+  default: false
+extra:
+  python:
+    source: tools/place_search.py

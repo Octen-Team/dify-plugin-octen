@@ -1,6 +1,7 @@
 """Shared helpers for the Octen tools: client, parameter parsing, errors, summaries."""
 from collections.abc import Callable, Generator, Iterable
 from typing import Any
+from urllib.parse import urlparse
 
 from dify_plugin import Tool
 from dify_plugin.entities.tool import ToolInvokeMessage
@@ -158,3 +159,34 @@ def require_text(value: Any, name: str) -> str:
     if not text:
         raise OctenToolError(f"{name} is required.")
     return text
+
+
+def parse_float(value: Any, name: str, lo: float, hi: float) -> float | None:
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    message = f"{name} must be a number from {lo:g} to {hi:g}."
+    if isinstance(value, bool):
+        raise OctenToolError(message)
+    try:
+        number = float(str(value).strip())
+    except ValueError:
+        raise OctenToolError(message) from None
+    if not lo <= number <= hi:
+        raise OctenToolError(message)
+    return number
+
+
+def http_url(value: Any, name: str) -> str | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    parsed = urlparse(text)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise OctenToolError(f"{name} must be an http or https URL.")
+    return text
+
+
+def limit_list(items: list[str] | None, name: str, most: int) -> list[str] | None:
+    if items and len(items) > most:
+        raise OctenToolError(f"{name} takes at most {most} items.")
+    return items

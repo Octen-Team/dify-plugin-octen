@@ -1,0 +1,43 @@
+identity:
+  name: design_search
+  author: octen
+  label:
+    en_US: Design Search
+description:
+  human:
+    en_US: Find real web page, app screen and slide designs to build from.
+  llm: Finds real designs (web pages, page sections, app screens, slides) as screenshots with their design values such as
+    colors and fonts, plus related web pages. Use when building or restyling a UI or a deck.
+parameters:
+- name: query
+  type: string
+  required: true
+  label:
+    en_US: Query
+  human_description:
+    en_US: What to search for.
+  form: llm
+  llm_description: The search query, in natural language.
+- name: image_count
+  type: number
+  required: false
+  label:
+    en_US: Images
+  human_description:
+    en_US: Number of design images to return, from 1 to 100.
+  form: form
+  default: 5
+  min: 1
+  max: 100
+- name: web_results
+  type: boolean
+  required: false
+  label:
+    en_US: Web results
+  human_description:
+    en_US: Also return web pages on the same query.
+  form: form
+  default: true
+extra:
+  python:
+    source: tools/design_search.py
