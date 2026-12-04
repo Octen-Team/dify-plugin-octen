@@ -1,0 +1,81 @@
+identity:
+  name: video_search
+  author: octen
+  label:
+    en_US: Video Search
+description:
+  human:
+    en_US: Search the web for videos. Needs Video Search access, which you request from Octen.
+  llm: Searches the web for videos by text query. Available only to accounts with Video Search access; without it the call
+    returns an error saying so.
+parameters:
+- name: query
+  type: string
+  required: true
+  label:
+    en_US: Query
+  human_description:
+    en_US: What to search for.
+  form: llm
+  llm_description: The search query, in natural language.
+- name: count
+  type: number
+  required: false
+  label:
+    en_US: Count
+  human_description:
+    en_US: Number of videos to return, from 1 to 10.
+  form: form
+  default: 5
+  min: 1
+  max: 10
+- name: time_range
+  type: select
+  required: false
+  label:
+    en_US: Time range
+  human_description:
+    en_US: Only return results from this window, by publish time.
+  form: form
+  default: any
+  options:
+  - value: any
+    label:
+      en_US: Any time
+  - value: day
+    label:
+      en_US: Past day
+  - value: week
+    label:
+      en_US: Past week
+  - value: month
+    label:
+      en_US: Past month
+  - value: year
+    label:
+      en_US: Past year
+- name: safesearch
+  type: select
+  required: false
+  label:
+    en_US: Safe search
+  human_description:
+    en_US: Whether to drop adult content.
+  form: form
+  default: strict
+  options:
+  - value: strict
+    label:
+      en_US: Strict
+  - value: 'off'
+    label:
+      en_US: 'Off'
+output_schema:
+  type: object
+  properties:
+    result:
+      type: object
+      description: The full Octen API response.
+extra:
+  python:
+    source: tools/video_search.py

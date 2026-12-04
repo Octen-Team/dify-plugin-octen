@@ -1,0 +1,82 @@
+identity:
+  name: image_search
+  author: octen
+  label:
+    en_US: Image Search
+description:
+  human:
+    en_US: Search images by text or by a similar image.
+  llm: Searches the web for images that match a text query, or that look like the image at image_url. Give exactly one of
+    the two.
+parameters:
+- name: query
+  type: string
+  required: false
+  label:
+    en_US: Query
+  human_description:
+    en_US: What the images should show.
+  form: llm
+  llm_description: A description of the images to find. Leave empty when image_url is given.
+- name: image_url
+  type: string
+  required: false
+  label:
+    en_US: Reference image URL
+  human_description:
+    en_US: An http or https URL of an image to find similar ones.
+  form: llm
+  llm_description: An http or https URL of a reference image, to find images that look like it. Leave empty when query is
+    given.
+- name: count
+  type: number
+  required: false
+  label:
+    en_US: Count
+  human_description:
+    en_US: Number of images to return, from 1 to 10.
+  form: form
+  default: 5
+  min: 1
+  max: 10
+- name: include_domains
+  type: string
+  required: false
+  label:
+    en_US: Include domains
+  human_description:
+    en_US: Only return images from these domains, separated by commas (up to 10).
+  form: form
+- name: exclude_domains
+  type: string
+  required: false
+  label:
+    en_US: Exclude domains
+  human_description:
+    en_US: Never return images from these domains, separated by commas (up to 10).
+  form: form
+- name: safesearch
+  type: select
+  required: false
+  label:
+    en_US: Safe search
+  human_description:
+    en_US: Whether to drop adult content.
+  form: form
+  default: strict
+  options:
+  - value: strict
+    label:
+      en_US: Strict
+  - value: 'off'
+    label:
+      en_US: 'Off'
+output_schema:
+  type: object
+  properties:
+    result:
+      type: object
+      description: The full Octen API response.
+extra:
+  python:
+    source: tools/image_search.py

@@ -1,0 +1,56 @@
+identity:
+  name: pulse_search
+  author: octen
+  label:
+    en_US: Pulse Search
+description:
+  human:
+    en_US: Predict the page a query points to, such as docs or an official site.
+  llm: Predicts the destination pages for a query (docs, help pages, official sites). Lite returns titles and URLs fast; standard
+    also returns page content.
+parameters:
+- name: query
+  type: string
+  required: true
+  label:
+    en_US: Query
+  human_description:
+    en_US: What to search for.
+  form: llm
+  llm_description: The search query, in natural language.
+- name: mode
+  type: select
+  required: false
+  label:
+    en_US: Mode
+  human_description:
+    en_US: Lite returns titles and URLs; standard also returns page content.
+  form: form
+  default: lite
+  options:
+  - value: lite
+    label:
+      en_US: Lite
+  - value: standard
+    label:
+      en_US: Standard
+- name: count
+  type: number
+  required: false
+  label:
+    en_US: Count
+  human_description:
+    en_US: Number of results to return, from 1 to 10.
+  form: form
+  default: 5
+  min: 1
+  max: 10
+output_schema:
+  type: object
+  properties:
+    result:
+      type: object
+      description: The full Octen API response.
+extra:
+  python:
+    source: tools/pulse_search.py

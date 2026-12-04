@@ -1,0 +1,37 @@
+identity:
+  author: octen
+  name: octen
+  label:
+    en_US: Octen
+  description:
+    en_US: Live web data for workflows and agents. Web, news, business, place, image, design and video search, plus page extraction.
+  icon: icon.svg
+  icon_dark: icon-dark.svg
+  tags:
+  - search
+credentials_for_provider:
+  api_key:
+    type: secret-input
+    required: true
+    label:
+      en_US: Octen API key
+    placeholder:
+      en_US: Enter your Octen API key
+    help:
+      en_US: Create a key on the Octen API platform
+    url: https://octen.ai/platform/api-keys
+tools:
+- tools/web_search.yaml
+- tools/web_search_premier.yaml
+- tools/broad_search.yaml
+- tools/news_search.yaml
+- tools/business_search.yaml
+- tools/pulse_search.yaml
+- tools/place_search.yaml
+- tools/image_search.yaml
+- tools/video_search.yaml
+- tools/design_search.yaml
+- tools/extract.yaml
+extra:
+  python:
+    source: provider/octen.py

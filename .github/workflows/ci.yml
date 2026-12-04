@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pytest ruff
+      - run: ruff check .
+      - run: pytest -q
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      DIFY_CLI_VERSION: 0.6.16
+      YQ_VERSION: v4.54.3
+      TOOLKIT_COMMIT: 83ee707
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the Dify plugin CLI and yq
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/bin/dify" \
+            "https://github.com/langgenius/dify-plugin-daemon/releases/download/${DIFY_CLI_VERSION}/dify-plugin-linux-amd64"
+          curl -fsSL -o "$RUNNER_TEMP/bin/yq" \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
+          chmod +x "$RUNNER_TEMP/bin/dify" "$RUNNER_TEMP/bin/yq"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Package
+        run: dify plugin package ./plugin -o octen.difypkg
+      - name: Validate with the Dify Marketplace toolkit
+        run: |
+          git clone -q https://github.com/langgenius/dify-marketplace-toolkit.git toolkit
+          git -C toolkit checkout -q "$TOOLKIT_COMMIT"
+          python3 toolkit/validator/validate-difypkg.py octen.difypkg --output-dir report
+          cat report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: octen-difypkg
+          path: octen.difypkg
