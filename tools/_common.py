@@ -29,7 +29,7 @@ class OctenToolError(Exception):
 
 def make_client(credentials: dict, timeout: float | None = None) -> Octen:
     # No retries: the SDK retries 5xx even with retry_after_send=False, and a 502/504 may follow a billed call.
-    kwargs = {"api_key": (credentials.get("api_key") or "").strip(), "retry_after_send": False, "max_retries": 0}
+    kwargs = {"api_key": (credentials.get("octen_api_key") or "").strip(), "retry_after_send": False, "max_retries": 0}
     if timeout is not None:
         kwargs["timeout"] = timeout
     return Octen(**kwargs)
@@ -232,7 +232,7 @@ def run(
     try:
         response = call(make_client(credentials, timeout=timeout))
     except OctenError as exc:
-        raise OctenToolError(friendly_error(exc, secret=(credentials.get("api_key") or "").strip())) from None
+        raise OctenToolError(friendly_error(exc, secret=(credentials.get("octen_api_key") or "").strip())) from None
     data = response.to_dict() if hasattr(response, "to_dict") else response
     # A variable, not a JSON message: Dify would append JSON to an agent's observation.
     yield tool.create_variable_message("result", data)

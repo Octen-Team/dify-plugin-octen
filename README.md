@@ -27,6 +27,7 @@ The plugin connects only to `https://api.octen.ai`.
 | Video Search | Videos that match a description. Needs Video Search access: contact Octen to request it |
 | Design Search | Screenshots of real web pages, app screens and slides with their design values, plus related web pages |
 | Extract | The clean content of 1 to 20 web pages, or only the passages that answer a question |
+| Octen Web Search (Legacy) | The web search tool from plugin versions 0.0.x, kept so existing workflows keep working. Use Web Search for new ones |
 
 Each tool returns two outputs:
 
@@ -34,6 +35,10 @@ Each tool returns two outputs:
 - `text`: a short list of titles, links and snippets, for a model to read. Search results are cut at 4,000 characters and Extract at 20,000; `result` always has everything.
 
 In an agent on Dify 1.14 or later, the model reads only `text`, so a search adds a few thousand characters to its context rather than the whole response. Earlier Dify versions also pass `result` to the model.
+
+## Upgrading from 0.0.x
+
+Your saved API key and existing **Octen Web Search** nodes keep working: the tool is kept as **Octen Web Search (Legacy)**, with the same inputs and the same `json` and `text` outputs. New tools return their data in the `result` output instead; see below.
 
 ## Use in a workflow
 

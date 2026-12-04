@@ -112,7 +112,7 @@ def test_run_yields_result_variable_then_text(fake_octen):
     # Dify appends JSON messages to an agent's observation but skips variables (core/tools/tool_engine.py).
     big = {"data": {"results": [{"title": "t", "url": "https://a.com", "full_content": "y" * 9000}]}}
     fake_octen.result = FakeResponse(big)
-    msgs = list(_EchoTool.from_credentials({"api_key": KEY})._invoke({"query": "q"}))
+    msgs = list(_EchoTool.from_credentials({"octen_api_key": KEY})._invoke({"query": "q"}))
     assert [m.type for m in msgs] == [ToolInvokeMessage.MessageType.VARIABLE, ToolInvokeMessage.MessageType.TEXT]
     assert msgs[0].message.variable_name == "result"
     assert msgs[0].message.variable_value == big
@@ -128,7 +128,7 @@ def test_summarize_snippet_length_is_adjustable():
 def test_run_turns_sdk_errors_into_tool_errors(fake_octen):
     fake_octen.error = OctenAuthenticationError(f"bad {KEY}")
     with pytest.raises(OctenToolError) as e:
-        list(_EchoTool.from_credentials({"api_key": KEY})._invoke({"query": "q"}))
+        list(_EchoTool.from_credentials({"octen_api_key": KEY})._invoke({"query": "q"}))
     assert KEY not in str(e.value)
 
 
@@ -242,7 +242,7 @@ def test_summarize_design_cards_list_colors_and_fonts():
 def test_run_redacts_the_trimmed_key(fake_octen):
     fake_octen.error = OctenAPIError(f"Insufficient balance {KEY}", status_code=403, response_data={"code": 403})
     with pytest.raises(OctenToolError) as e:
-        list(_EchoTool.from_credentials({"api_key": f"  {KEY}\n"})._invoke({"query": "q"}))
+        list(_EchoTool.from_credentials({"octen_api_key": f"  {KEY}\n"})._invoke({"query": "q"}))
     assert KEY not in str(e.value)
 
 

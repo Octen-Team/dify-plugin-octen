@@ -1,0 +1,189 @@
+identity:
+  name: octen_search
+  author: octen
+  label:
+    en_US: Octen Web Search (Legacy)
+description:
+  human:
+    en_US: The web search tool from plugin versions 0.0.x, kept so existing workflows keep working. Use Web Search for new
+      workflows.
+  llm: A real-time web search tool that returns up-to-date search results from the web. Use this to find current information,
+    news, articles, and web content. Returns titles, URLs, and content snippets with ultra-low latency.
+parameters:
+- name: query
+  type: string
+  required: true
+  label:
+    en_US: Query
+  human_description:
+    en_US: The search query to execute (max 500 characters)
+  llm_description: The search query string. Maximum 500 characters.
+  form: llm
+- name: count
+  type: number
+  required: false
+  default: 5
+  min: 1
+  max: 100
+  label:
+    en_US: Result Count
+  human_description:
+    en_US: Number of search results to return (1-100, default 5)
+  llm_description: Number of search results to return. Range is 1-100, default is 5.
+  form: form
+- name: include_domains
+  type: string
+  required: false
+  label:
+    en_US: Include Domains
+  human_description:
+    en_US: Comma-separated list of domains to include in results (max 1000 items, 30 chars each)
+  llm_description: Comma-separated list of domains to specifically include in search results. Max 1000 domains, each up to
+    30 characters.
+  form: llm
+- name: exclude_domains
+  type: string
+  required: false
+  label:
+    en_US: Exclude Domains
+  human_description:
+    en_US: Comma-separated list of domains to exclude from results (max 150 items, 30 chars each)
+  llm_description: Comma-separated list of domains to exclude from search results. Max 150 domains, each up to 30 characters.
+  form: llm
+- name: include_text
+  type: string
+  required: false
+  label:
+    en_US: Include Text
+  human_description:
+    en_US: Comma-separated strings that must appear in result page text (max 5 items, 30 chars each)
+  llm_description: Comma-separated strings that must appear in the result page text. Max 5 items, each up to 30 characters.
+  form: llm
+- name: exclude_text
+  type: string
+  required: false
+  label:
+    en_US: Exclude Text
+  human_description:
+    en_US: Comma-separated strings that must not appear in result page text (max 5 items, 30 chars each)
+  llm_description: Comma-separated strings that must not appear in the result page text. Max 5 items, each up to 30 characters.
+  form: llm
+- name: time_basis
+  type: select
+  required: false
+  default: auto
+  label:
+    en_US: Time Basis
+  human_description:
+    en_US: Determines which time field is used for time filtering
+  llm_description: Determines which time field is used for start_time and end_time filtering.
+  options:
+  - label:
+      en_US: Auto
+    value: auto
+  - label:
+      en_US: Published
+    value: published
+  - label:
+      en_US: Crawled
+    value: crawled
+  form: form
+- name: start_time
+  type: string
+  required: false
+  label:
+    en_US: Start Time
+  human_description:
+    en_US: Filter results after this time based on time_basis (ISO 8601 format)
+  llm_description: ISO 8601 timestamp to filter results after this time, based on the time_basis setting.
+  form: llm
+- name: end_time
+  type: string
+  required: false
+  label:
+    en_US: End Time
+  human_description:
+    en_US: Filter results before this time based on time_basis (ISO 8601 format)
+  llm_description: ISO 8601 timestamp to filter results before this time, based on the time_basis setting.
+  form: llm
+- name: highlight_enabled
+  type: boolean
+  required: false
+  default: true
+  label:
+    en_US: Enable Highlight
+  human_description:
+    en_US: If true, returns query-relevant highlight snippets in each result
+  llm_description: If true, returns query-relevant highlight in each result.
+  form: form
+- name: highlight_max_tokens
+  type: number
+  required: false
+  default: 512
+  min: 100
+  max: 20000
+  label:
+    en_US: Highlight Max Tokens
+  human_description:
+    en_US: Maximum tokens per highlight snippet (100-20000, default 512)
+  llm_description: Maximum number of tokens per highlight snippet. Range is 100-20000, default is 512.
+  form: form
+- name: full_content_enabled
+  type: boolean
+  required: false
+  default: false
+  label:
+    en_US: Enable Full Content
+  human_description:
+    en_US: If true, returns full page content for each result
+  llm_description: If true, returns the full page content for each search result.
+  form: form
+- name: full_content_max_tokens
+  type: number
+  required: false
+  default: 2048
+  min: 100
+  max: 100000
+  label:
+    en_US: Full Content Max Tokens
+  human_description:
+    en_US: Maximum tokens of full content per result (100-100000, default 2048)
+  llm_description: Maximum number of tokens for full page content per result. Range is 100-100000, default is 2048.
+  form: form
+- name: format
+  type: select
+  required: false
+  default: text
+  label:
+    en_US: Content Format
+  human_description:
+    en_US: Format of the returned highlight content (markdown or text)
+  llm_description: Controls the output format of highlight content.
+  options:
+  - label:
+      en_US: Markdown
+    value: markdown
+  - label:
+      en_US: Text
+    value: text
+  form: form
+- name: safesearch
+  type: select
+  required: false
+  default: strict
+  label:
+    en_US: Safe Search
+  human_description:
+    en_US: Controls filtering of explicit/adult content (strict or off)
+  llm_description: Controls filtering of explicit/adult content in search results.
+  options:
+  - label:
+      en_US: Strict
+    value: strict
+  - label:
+      en_US: 'Off'
+    value: 'off'
+  form: form
+extra:
+  python:
+    source: tools/octen_search.py

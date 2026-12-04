@@ -55,4 +55,4 @@ def fake_octen(monkeypatch):
 
 def invoke(tool_cls, **params):
     """Run a tool's _invoke with a test key and return its messages."""
-    return list(tool_cls.from_credentials({"api_key": "test-key"})._invoke(params))
+    return list(tool_cls.from_credentials({"octen_api_key": "test-key"})._invoke(params))
