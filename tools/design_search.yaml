@@ -38,6 +38,12 @@ parameters:
     en_US: Also return web pages on the same query.
   form: form
   default: true
+output_schema:
+  type: object
+  properties:
+    result:
+      type: object
+      description: The full Octen API response.
 extra:
   python:
     source: tools/design_search.py

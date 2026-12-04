@@ -18,7 +18,7 @@ from octen import (
 
 SUMMARY_LIMIT = 4000
 SNIPPET_LIMIT = 300
-TRUNCATED_NOTE = "(truncated: see the JSON output for every result)"
+TRUNCATED_NOTE = "(truncated: see the result output for every result)"
 _SNIPPET_KEYS = ("highlight", "highlights", "summary", "description", "address", "snippet", "content", "full_content", "text")
 _LINK_KEYS = ("url", "website", "source_page")
 
@@ -110,7 +110,7 @@ def _items(node: Any) -> Generator[dict, None, None]:
             yield from _items(value)
 
 
-def _snippet(item: dict) -> str:
+def _snippet(item: dict, limit: int) -> str:
     for key in _SNIPPET_KEYS:
         value = item.get(key)
         if isinstance(value, list):
@@ -118,18 +118,22 @@ def _snippet(item: dict) -> str:
         if isinstance(value, dict):
             value = value.get("text") or value.get("content")
         if isinstance(value, str) and value.strip():
-            return " ".join(value.split())[:SNIPPET_LIMIT]
+            return " ".join(value.split())[:limit]
     return ""
 
 
-def summarize(data: Any, limit: int = SUMMARY_LIMIT) -> str:
+def summarize(data: Any, limit: int = SUMMARY_LIMIT, snippet_limit: int = SNIPPET_LIMIT) -> str:
     lines: list[str] = []
     for n, item in enumerate(_items(data.get("data", data) if isinstance(data, dict) else data), 1):
         link = next((item[k] for k in _LINK_KEYS if isinstance(item.get(k), str) and item[k]), None)
         entry = f"{n}. {item.get('name') or item.get('title') or link}"
         if link:
             entry += f"\n   {link}"
-        snippet = _snippet(item)
+        snippet = _snippet(item, snippet_limit)
+        if item.get("status") == "failed":
+            snippet = f"Failed: {item.get('error_message') or 'unknown error'}"
+        elif not snippet and item.get("highlights") == []:
+            snippet = "No passage on this page matches the query."
         if snippet:
             entry += f"\n   {snippet}"
         lines.append(entry)
@@ -146,6 +150,8 @@ def run(
     tool: Tool,
     call: Callable[[Octen], Any],
     timeout: float | None = None,
+    limit: int = SUMMARY_LIMIT,
+    snippet_limit: int = SNIPPET_LIMIT,
 ) -> Generator[ToolInvokeMessage, None, None]:
     credentials = tool.runtime.credentials
     try:
@@ -153,8 +159,9 @@ def run(
     except OctenError as exc:
         raise OctenToolError(friendly_error(exc, secret=credentials.get("api_key"))) from None
     data = response.to_dict() if hasattr(response, "to_dict") else response
-    yield tool.create_json_message(data)
-    yield tool.create_text_message(summarize(data))
+    # A variable, not a JSON message: Dify would append JSON to an agent's observation.
+    yield tool.create_variable_message("result", data)
+    yield tool.create_text_message(summarize(data, limit, snippet_limit))
 
 
 def require_text(value: Any, name: str) -> str:

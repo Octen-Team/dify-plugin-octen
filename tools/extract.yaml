@@ -72,6 +72,12 @@ parameters:
   form: form
   min: 300
   max: 31536000
+output_schema:
+  type: object
+  properties:
+    result:
+      type: object
+      description: The full Octen API response.
 extra:
   python:
     source: tools/extract.py

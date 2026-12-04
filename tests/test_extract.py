@@ -1,6 +1,6 @@
 import pytest
 
-from tests.conftest import invoke
+from tests.conftest import FakeResponse, invoke
 from tools._common import OctenToolError
 from tools.extract import ExtractTool
 
@@ -42,3 +42,19 @@ def test_option_refusals(fake_octen, params, message):
     with pytest.raises(OctenToolError, match=message):
         invoke(ExtractTool, urls="https://a.com", **params)
     assert fake_octen.calls == []
+
+
+def test_text_gives_the_model_page_content(fake_octen):
+    page = {"title": "Doc", "url": "https://a.com", "full_content": "w" * 6000}
+    fake_octen.result = FakeResponse({"data": {"results": [page]}})
+    text = invoke(ExtractTool, urls="https://a.com")[-1].message.text
+    assert text.count("w") == 6000
+
+
+def test_text_shares_the_budget_across_pages(fake_octen):
+    pages = [{"title": f"P{i}", "url": f"https://a.com/{i}", "full_content": "v" * 15000} for i in range(2)]
+    fake_octen.result = FakeResponse({"data": {"results": pages}})
+    text = invoke(ExtractTool, urls="https://a.com/0, https://a.com/1")[-1].message.text
+    assert len(text) <= 20000
+    assert "P0" in text and "P1" in text and "truncated" not in text
+    assert text.count("v") >= 19000

@@ -25,7 +25,9 @@ parameters:
     en_US: Latitude
   human_description:
     en_US: Center latitude, from -90 to 90. Set together with longitude, or leave both empty and name the area in the query.
-  form: form
+  form: llm
+  llm_description: Center latitude, from -90 to 90. Give it with longitude when the user gives coordinates; otherwise leave
+    it empty and name the area in the query.
   min: -90
   max: 90
 - name: longitude
@@ -35,7 +37,8 @@ parameters:
     en_US: Longitude
   human_description:
     en_US: Center longitude, from -180 to 180. Set together with latitude.
-  form: form
+  form: llm
+  llm_description: Center longitude, from -180 to 180. Give it together with latitude.
   min: -180
   max: 180
 - name: radius
@@ -45,7 +48,8 @@ parameters:
     en_US: Radius (meters)
   human_description:
     en_US: Search radius around the center, from 1 to 50000 meters. Needs latitude and longitude.
-  form: form
+  form: llm
+  llm_description: Optional search radius in meters, from 1 to 50000. Only with latitude and longitude.
   min: 1
   max: 50000
 - name: place_count
@@ -68,6 +72,12 @@ parameters:
     en_US: Also return web pages about the places.
   form: form
   default: false
+output_schema:
+  type: object
+  properties:
+    result:
+      type: object
+      description: The full Octen API response.
 extra:
   python:
     source: tools/place_search.py

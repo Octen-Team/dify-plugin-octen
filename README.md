@@ -30,16 +30,18 @@ The plugin connects only to `https://api.octen.ai`.
 
 Each tool returns two outputs:
 
-- `json`: the full API response, for later nodes in a workflow.
-- `text`: a short list of titles, links and snippets, for a model to read. Long results are cut at 4,000 characters; the JSON output always has every result.
+- `result`: the full API response as an object, for later nodes in a workflow. The built-in `json` output carries no results.
+- `text`: a short list of titles, links and snippets, for a model to read. Search results are cut at 4,000 characters and Extract at 20,000; `result` always has everything.
+
+In an agent, the model reads only `text`, so a search adds a few thousand characters to its context rather than the whole response.
 
 ## Use in a workflow
 
-Add a tool node, pick an Octen tool and fill in its inputs. Inputs such as the query come from earlier nodes; settings such as result count, domains, time range and language are set on the node. Empty settings use the API defaults. Read results from the node's `json` output, for example the `data` field of Web Search.
+Add a tool node, pick an Octen tool and fill in its inputs. Inputs such as the query come from earlier nodes; settings such as result count, domains, time range and language are set on the node. Empty settings use the API defaults. Read results from the node's `result` output, for example `result.data` of Web Search.
 
 ## Use in an agent
 
-Add the Octen tools you want to the agent. The model fills in the query (and the URLs for Extract, or a reference image URL for Image Search); the settings you set on each tool stay fixed. Adding only the tools the agent needs keeps the model's tool list short.
+Add the Octen tools you want to the agent. The model fills in the query (and the URLs for Extract, a reference image URL for Image Search, or the coordinates for Place Search); the settings you set on each tool stay fixed. Adding only the tools the agent needs keeps the model's tool list short.
 
 ## Inputs that are checked before any request
 

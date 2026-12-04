@@ -95,7 +95,7 @@ def test_summarize_caps_length_with_note():
     items = [{"title": f"t{i}", "url": f"https://x.com/{i}", "full_content": "x" * 5000} for i in range(100)]
     text = summarize({"data": {"results": items}})
     assert len(text) <= 4000
-    assert text.rstrip().endswith("(truncated: see the JSON output for every result)")
+    assert text.rstrip().endswith("(truncated: see the result output for every result)")
 
 
 def test_summarize_with_no_items_says_so():
@@ -107,13 +107,21 @@ class _EchoTool(Tool):
         yield from run(self, lambda c: c.search.search(query=tool_parameters["query"]))
 
 
-def test_run_yields_json_then_text(fake_octen):
+def test_run_yields_result_variable_then_text(fake_octen):
+    # Dify appends JSON messages to an agent's observation but skips variables (core/tools/tool_engine.py).
     big = {"data": {"results": [{"title": "t", "url": "https://a.com", "full_content": "y" * 9000}]}}
     fake_octen.result = FakeResponse(big)
     msgs = list(_EchoTool.from_credentials({"api_key": KEY})._invoke({"query": "q"}))
-    assert [m.type for m in msgs] == [ToolInvokeMessage.MessageType.JSON, ToolInvokeMessage.MessageType.TEXT]
-    assert msgs[0].message.json_object == big
+    assert [m.type for m in msgs] == [ToolInvokeMessage.MessageType.VARIABLE, ToolInvokeMessage.MessageType.TEXT]
+    assert msgs[0].message.variable_name == "result"
+    assert msgs[0].message.variable_value == big
+    assert len(msgs[1].message.text) < 1000
     assert fake_octen.inits[-1]["api_key"] == KEY
+
+
+def test_summarize_snippet_length_is_adjustable():
+    data = {"data": {"results": [{"title": "t", "url": "https://a.com", "full_content": "z" * 9000}]}}
+    assert summarize(data, limit=20000, snippet_limit=5000).count("z") == 5000
 
 
 def test_run_turns_sdk_errors_into_tool_errors(fake_octen):
@@ -147,3 +155,14 @@ def test_summarize_storylines_keep_name_and_summary():
 def test_summarize_link_falls_back_to_source_page():
     data = {"data": {"results": [{"title": "Clip", "source_page": "https://v.com/watch"}]}}
     assert "https://v.com/watch" in summarize(data)
+
+
+# Shapes recorded from live /extract responses on 2026-12-04.
+def test_summarize_says_when_no_passage_matches():
+    item = {"url": "https://example.com", "status": "success", "title": "Example Domain", "highlights": []}
+    assert "No passage on this page matches the query." in summarize({"data": {"results": [item]}})
+
+
+def test_summarize_shows_why_a_page_failed():
+    item = {"url": "https://nope.test/x", "status": "failed", "error_message": "Failed to resolve domain"}
+    assert "Failed: Failed to resolve domain" in summarize({"data": {"results": [item]}})

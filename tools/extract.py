@@ -15,6 +15,9 @@ from tools._common import (
     run,
 )
 
+# The model reads pages through the text output, so it gets far more than a search snippet.
+TEXT_LIMIT = 20000
+
 
 class ExtractTool(Tool):
     def _invoke(self, tool_parameters: dict[str, Any]) -> Generator[ToolInvokeMessage, None, None]:
@@ -28,4 +31,9 @@ class ExtractTool(Tool):
             format=parse_choice(tool_parameters.get("format"), "format", ("markdown", "text")),
             max_age_seconds=parse_int(tool_parameters.get("max_age_seconds"), "max_age_seconds", 300, 31536000),
         )
-        yield from run(self, lambda client: client.extract.extract(urls=urls, **options))
+        yield from run(
+            self,
+            lambda client: client.extract.extract(urls=urls, **options),
+            limit=TEXT_LIMIT,
+            snippet_limit=TEXT_LIMIT // len(urls) - 200,
+        )

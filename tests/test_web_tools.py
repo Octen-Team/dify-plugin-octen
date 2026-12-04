@@ -55,6 +55,6 @@ def test_broad_search_max_queries_range(fake_octen):
         invoke(BroadSearchTool, query="q", max_queries=31)
 
 
-def test_yields_json_then_text(fake_octen):
+def test_yields_result_then_text(fake_octen):
     msgs = invoke(WebSearchTool, query="q")
-    assert [m.type.value for m in msgs] == ["json", "text"]
+    assert [m.type.value for m in msgs] == ["variable", "text"]

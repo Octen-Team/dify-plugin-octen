@@ -43,3 +43,15 @@ def test_manifest_points_to_this_plugin():
     assert manifest["plugins"]["tools"] == ["provider/octen.yaml"]
     assert manifest["network"]["domains"] == ["api.octen.ai"]
     assert manifest["privacy"] == "PRIVACY.md"
+
+
+def test_each_tool_declares_the_result_output():
+    for path in TOOL_FILES:
+        schema = yaml.safe_load(path.read_text()).get("output_schema") or {}
+        assert schema.get("properties", {}).get("result", {}).get("type") == "object", path.name
+
+
+def test_agents_can_pass_place_coordinates():
+    params = {p["name"]: p for p in yaml.safe_load((ROOT / "tools/place_search.yaml").read_text())["parameters"]}
+    for name in ("latitude", "longitude", "radius"):
+        assert params[name]["form"] == "llm", name

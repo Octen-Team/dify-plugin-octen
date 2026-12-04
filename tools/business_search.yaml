@@ -99,6 +99,12 @@ parameters:
   default: 5
   min: 1
   max: 20
+output_schema:
+  type: object
+  properties:
+    result:
+      type: object
+      description: The full Octen API response.
 extra:
   python:
     source: tools/business_search.py
