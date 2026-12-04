@@ -30,3 +30,15 @@ def web_options(params: dict[str, Any]) -> dict[str, Any]:
         result_type=parse_choice(params.get("result_type"), "result_type", ("standard", "dynamic")),
         safesearch=parse_choice(params.get("safesearch"), "safesearch", ("strict", "off")),
     )
+
+
+def news_options(params: dict[str, Any]) -> dict[str, Any]:
+    """The options News and Business Search share; they take no result_type or safesearch."""
+    return drop_unset(
+        count=parse_int(params.get("count"), "count", 1, 100),
+        include_domains=parse_list(params.get("include_domains")),
+        exclude_domains=parse_list(params.get("exclude_domains")),
+        time_range=time_range(params.get("time_range")),
+        language=parse_list(params.get("language")),
+        full_content=full_content(params.get("full_content")),
+    )

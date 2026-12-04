@@ -24,6 +24,9 @@ tools:
 - tools/web_search.yaml
 - tools/web_search_premier.yaml
 - tools/broad_search.yaml
+- tools/news_search.yaml
+- tools/business_search.yaml
+- tools/pulse_search.yaml
 extra:
   python:
     source: provider/octen.py
