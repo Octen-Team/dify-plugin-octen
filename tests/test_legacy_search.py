@@ -93,3 +93,11 @@ def test_out_of_range_token_limits_answer_with_text(fake_octen):
         texts = [m.message.text for m in invoke(OctenSearchTool, query="q", **params)]
         assert len(texts) == 1 and "must be a whole number" in texts[0]
     assert fake_octen.calls == []
+
+
+def test_fractional_token_limits_are_truncated_like_the_old_tool(fake_octen):
+    # 0.0.2 used int(), so 512.5 searched with 512.
+    invoke(OctenSearchTool, query="q", highlight_max_tokens=512.5, full_content_enabled=True,
+           full_content_max_tokens=3000.9)
+    assert fake_octen.last[1]["highlight"] == HighlightOptions(enable=True, max_tokens=512)
+    assert fake_octen.last[1]["full_content"] == FullContentOptions(enable=True, max_tokens=3000)

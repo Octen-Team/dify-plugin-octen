@@ -6,7 +6,7 @@ from dify_plugin.entities.tool import ToolInvokeMessage
 from octen import OctenError
 from octen.models import FullContentOptions, HighlightOptions
 
-from tools._common import OctenToolError, friendly_error, make_client, parse_int
+from tools._common import OctenToolError, friendly_error, make_client
 
 # Kept from the Marketplace octen/octen 0.0.x tool so upgraded workflows keep their inputs and outputs.
 
@@ -64,9 +64,17 @@ class OctenSearchTool(Tool):
 
 
 def _tokens(tool_parameters: dict[str, Any], name: str, default: int, most: int) -> int:
-    # Saved workflows can hold values outside the form's bounds; answer with text, as 0.0.x did.
-    value = parse_int(tool_parameters.get(name), name, 100, most)
-    return default if value is None else value
+    # Truncate like 0.0.x did (int()), then answer out-of-range values with text instead of failing the node.
+    raw = tool_parameters.get(name)
+    if raw is None or raw == "":
+        return default
+    try:
+        value = int(float(raw))
+    except (TypeError, ValueError):
+        value = None
+    if value is None or not 100 <= value <= most:
+        raise OctenToolError(f"{name} must be a whole number from 100 to {most}.")
+    return value
 
 
 def _markdown(results: list[dict]) -> str:
