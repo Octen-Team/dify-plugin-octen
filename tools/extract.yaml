@@ -1,0 +1,77 @@
+identity:
+  name: extract
+  author: octen
+  label:
+    en_US: Extract
+description:
+  human:
+    en_US: Get the clean content of 1 to 20 web pages.
+  llm: Fetches 1 to 20 web pages and returns their clean content. Give a query to get the passages that answer it instead
+    of whole pages.
+parameters:
+- name: urls
+  type: string
+  required: true
+  label:
+    en_US: URLs
+  human_description:
+    en_US: 1 to 20 http or https URLs, separated by commas or new lines.
+  form: llm
+  llm_description: The http or https URLs to read, separated by commas. At most 20.
+- name: query
+  type: string
+  required: false
+  label:
+    en_US: Query
+  human_description:
+    en_US: 'Optional: return the passages of each page that answer this question instead of the whole page.'
+  form: llm
+  llm_description: Optional question; when given, each page returns only the passages relevant to it.
+- name: mode
+  type: select
+  required: false
+  label:
+    en_US: Mode
+  human_description:
+    en_US: Standard for most pages, advanced for pages that are hard to reach, auto to pick per URL.
+  form: form
+  default: standard
+  options:
+  - value: standard
+    label:
+      en_US: Standard
+  - value: advanced
+    label:
+      en_US: Advanced
+  - value: auto
+    label:
+      en_US: Auto
+- name: format
+  type: select
+  required: false
+  label:
+    en_US: Format
+  human_description:
+    en_US: Format of the returned content.
+  form: form
+  default: markdown
+  options:
+  - value: markdown
+    label:
+      en_US: Markdown
+  - value: text
+    label:
+      en_US: Text
+- name: max_age_seconds
+  type: number
+  required: false
+  label:
+    en_US: Max cache age (seconds)
+  human_description:
+    en_US: Reuse a cached copy younger than this, from 300 to 31536000 seconds. Leave empty for the default.
+  form: form
+  min: 300
+  max: 31536000
+extra:
+  python:
+    source: tools/extract.py

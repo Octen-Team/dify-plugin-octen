@@ -31,6 +31,7 @@ tools:
 - tools/image_search.yaml
 - tools/video_search.yaml
 - tools/design_search.yaml
+- tools/extract.yaml
 extra:
   python:
     source: provider/octen.py
