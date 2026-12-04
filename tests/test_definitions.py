@@ -6,7 +6,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOOL_FILES = sorted((ROOT / "tools").glob("*.yaml"))
-CJK = re.compile(r"[一-鿿]")
+CJK = re.compile(r"[\u4e00-\u9fff]")
 
 
 def test_provider_lists_every_tool_yaml():
