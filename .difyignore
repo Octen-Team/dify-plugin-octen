@@ -1,0 +1,13 @@
+.git/
+.github/
+.venv/
+.superpowers/
+tests/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+pyproject.toml
+.gitignore
+*.difypkg
+.env

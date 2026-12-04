@@ -1,0 +1,37 @@
+version: 0.1.0
+type: plugin
+author: octen
+name: octen
+label:
+  en_US: Octen
+description:
+  en_US: Live web data for workflows and agents. Web, news, business, place, image, design and video search, plus page extraction.
+icon: icon.svg
+icon_dark: icon-dark.svg
+repo: https://github.com/Octen-Team/dify-plugin-octen
+contact: support@octen.ai
+created_at: '2026-12-04T00:00:00Z'
+resource:
+  memory: 1048576
+  permission:
+    tool:
+      enabled: true
+plugins:
+  tools:
+    - provider/octen.yaml
+meta:
+  version: 0.0.1
+  minimum_dify_version: 1.6.0
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: '3.12'
+    entrypoint: main
+network:
+  domains:
+    - api.octen.ai
+privacy: PRIVACY.md
+tags:
+  - search

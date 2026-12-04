@@ -1,0 +1,12 @@
+[project]
+name = "dify-plugin-octen"
+version = "0.1.0"
+description = "Octen plugin for Dify"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
