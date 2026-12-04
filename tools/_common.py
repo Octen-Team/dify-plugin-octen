@@ -151,3 +151,10 @@ def run(
     data = response.to_dict() if hasattr(response, "to_dict") else response
     yield tool.create_json_message(data)
     yield tool.create_text_message(summarize(data))
+
+
+def require_text(value: Any, name: str) -> str:
+    text = str(value or "").strip()
+    if not text:
+        raise OctenToolError(f"{name} is required.")
+    return text

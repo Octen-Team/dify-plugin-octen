@@ -1,0 +1,126 @@
+identity:
+  name: web_search
+  author: octen
+  label:
+    en_US: Web Search
+description:
+  human:
+    en_US: Search the live web and get ranked pages with highlights.
+  llm: Search the live web. Returns ranked pages with a highlight of the most relevant passage. Use for current facts and
+    source lookup.
+parameters:
+- name: query
+  type: string
+  required: true
+  label:
+    en_US: Query
+  human_description:
+    en_US: What to search for.
+  form: llm
+  llm_description: The search query, in natural language.
+- name: count
+  type: number
+  required: false
+  label:
+    en_US: Count
+  human_description:
+    en_US: Number of results to return, from 1 to 100.
+  form: form
+  default: 5
+  min: 1
+  max: 100
+- name: result_type
+  type: select
+  required: false
+  label:
+    en_US: Result type
+  human_description:
+    en_US: Standard returns results as the options say. Dynamic lets Octen choose how many results and how much text to return,
+      up to the count.
+  form: form
+  default: standard
+  options:
+  - value: standard
+    label:
+      en_US: Standard
+  - value: dynamic
+    label:
+      en_US: Dynamic
+- name: include_domains
+  type: string
+  required: false
+  label:
+    en_US: Include domains
+  human_description:
+    en_US: Only return results from these domains, separated by commas.
+  form: form
+- name: exclude_domains
+  type: string
+  required: false
+  label:
+    en_US: Exclude domains
+  human_description:
+    en_US: Never return results from these domains, separated by commas.
+  form: form
+- name: time_range
+  type: select
+  required: false
+  label:
+    en_US: Time range
+  human_description:
+    en_US: Only return results from this window, by publish or crawl time.
+  form: form
+  default: any
+  options:
+  - value: any
+    label:
+      en_US: Any time
+  - value: day
+    label:
+      en_US: Past day
+  - value: week
+    label:
+      en_US: Past week
+  - value: month
+    label:
+      en_US: Past month
+  - value: year
+    label:
+      en_US: Past year
+- name: language
+  type: string
+  required: false
+  label:
+    en_US: Languages
+  human_description:
+    en_US: 'Only return results in these languages: ISO 639-1 codes separated by commas, such as en, zh. Leave empty for any
+      language.'
+  form: form
+- name: full_content
+  type: boolean
+  required: false
+  label:
+    en_US: Full content
+  human_description:
+    en_US: Also return the full text of each page.
+  form: form
+  default: false
+- name: safesearch
+  type: select
+  required: false
+  label:
+    en_US: Safe search
+  human_description:
+    en_US: Whether to drop adult content.
+  form: form
+  default: strict
+  options:
+  - value: strict
+    label:
+      en_US: Strict
+  - value: 'off'
+    label:
+      en_US: 'Off'
+extra:
+  python:
+    source: tools/web_search.py

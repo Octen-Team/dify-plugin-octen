@@ -1,0 +1,45 @@
+"""The YAML definitions agree with the code and with each other."""
+import pathlib
+import re
+
+import yaml
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TOOL_FILES = sorted((ROOT / "tools").glob("*.yaml"))
+CJK = re.compile(r"[一-鿿]")
+
+
+def test_provider_lists_every_tool_yaml():
+    provider = yaml.safe_load((ROOT / "provider/octen.yaml").read_text())
+    assert sorted(provider["tools"]) == sorted(f"tools/{p.name}" for p in TOOL_FILES)
+
+
+def test_each_tool_definition_is_consistent():
+    assert TOOL_FILES
+    for path in TOOL_FILES:
+        doc = yaml.safe_load(path.read_text())
+        assert doc["identity"]["name"] == path.stem
+        assert (ROOT / doc["extra"]["python"]["source"]).exists()
+        for param in doc["parameters"]:
+            assert param["label"]["en_US"] and param["human_description"]["en_US"], (path.name, param["name"])
+            assert param["form"] in ("llm", "form")
+            if param["form"] == "llm":
+                assert param.get("llm_description"), (path.name, param["name"])
+            if param["type"] == "select":
+                values = [o["value"] for o in param["options"]]
+                assert param.get("default") in values, (path.name, param["name"])
+            if param["type"] == "number" and "default" in param:
+                assert param["min"] <= param["default"] <= param["max"], (path.name, param["name"])
+
+
+def test_no_chinese_in_shipped_text():
+    for path in [*TOOL_FILES, ROOT / "provider/octen.yaml", ROOT / "manifest.yaml"]:
+        assert not CJK.search(path.read_text()), path.name
+
+
+def test_manifest_points_to_this_plugin():
+    manifest = yaml.safe_load((ROOT / "manifest.yaml").read_text())
+    assert manifest["author"] == "octen" and manifest["name"] == "octen"
+    assert manifest["plugins"]["tools"] == ["provider/octen.yaml"]
+    assert manifest["network"]["domains"] == ["api.octen.ai"]
+    assert manifest["privacy"] == "PRIVACY.md"
