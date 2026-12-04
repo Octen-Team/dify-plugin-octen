@@ -33,7 +33,7 @@ Each tool returns two outputs:
 - `result`: the full API response as an object, for later nodes in a workflow. The built-in `json` output carries no results.
 - `text`: a short list of titles, links and snippets, for a model to read. Search results are cut at 4,000 characters and Extract at 20,000; `result` always has everything.
 
-In an agent, the model reads only `text`, so a search adds a few thousand characters to its context rather than the whole response.
+In an agent on Dify 1.14 or later, the model reads only `text`, so a search adds a few thousand characters to its context rather than the whole response. Earlier Dify versions also pass `result` to the model.
 
 ## Use in a workflow
 
@@ -45,7 +45,7 @@ Add the Octen tools you want to the agent. The model fills in the query (and the
 
 ## Inputs that are checked before any request
 
-- Extract takes 1 to 20 `http` or `https` URLs.
+- Extract takes 1 to 20 `http` or `https` URLs, one per line or separated by commas. Commas inside a URL are kept.
 - Place Search takes both latitude and longitude, or neither (then name the area in the query, such as "coffee in Shibuya"); a radius needs both.
 - Image Search takes a query or a reference image URL (not both), and takes at most 10 included or excluded domains.
 - Numbers must fall in the range shown for each setting.

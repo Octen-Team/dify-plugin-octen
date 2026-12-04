@@ -208,3 +208,32 @@ def test_summarize_groups_broad_search_by_sub_query():
 def test_http_url_refuses_bad_ports_and_brackets(url):
     with pytest.raises(OctenToolError, match="must be an http or https URL"):
         http_url(url, "image_url")
+
+
+def test_summarize_gives_every_broad_sub_query_a_share():
+    long = "h" * 290
+    groups = [{"query": f"angle {g}", "results": [{"title": f"g{g}r{i}", "url": f"https://a.com/{g}/{i}", "highlight": long}
+                                              for i in range(5)]} for g in range(5)]
+    text = summarize({"data": {"search_results": groups}})
+    assert len(text) <= 4000
+    for g in range(5):
+        assert f"Sub-query: angle {g}" in text and f"g{g}r0" in text
+
+
+def test_summarize_can_keep_line_structure():
+    body = "# Title\n\n| a | b |\n|---|---|\n\n```python\ndef f():\n    return 1\n```"
+    item = {"title": "Doc", "url": "https://a.com", "full_content": body}
+    text = summarize({"data": {"results": [item]}}, limit=20000, snippet_limit=19800, keep_lines=True)
+    assert "| a | b |\n|---|---|" in text and "def f():\n    return 1" in text
+
+
+# Shape recorded from a live Design Search response on 2026-12-04 (local Dify run 5).
+def test_summarize_design_cards_list_colors_and_fonts():
+    card = {"title": "SaaSio", "url": "https://cdn.octen.ai/x.png", "source_page": "https://saasio.example/pricing",
+            "design_facts": {"color": {"primary": {"$type": "color", "$value": {
+                                           "alpha": 1, "colorSpace": "srgb", "components": [0.95, 0.69, 0.54],
+                                           "hex": "#f3af89"}}},
+                             "fontFamily": {"heading": {"$type": "fontFamily", "$value": ["Plus Jakarta Sans"]},
+                                            "body": {"$type": "fontFamily", "$value": ["Inter", "sans-serif"]}}}}
+    text = summarize({"data": {"images": [card]}})
+    assert "Colors: primary #f3af89" in text and "Fonts: heading Plus Jakarta Sans, body Inter / sans-serif" in text

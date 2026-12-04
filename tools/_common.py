@@ -29,7 +29,7 @@ class OctenToolError(Exception):
 
 def make_client(credentials: dict, timeout: float | None = None) -> Octen:
     # No retries: the SDK retries 5xx even with retry_after_send=False, and a 502/504 may follow a billed call.
-    kwargs = {"api_key": credentials.get("api_key", ""), "retry_after_send": False, "max_retries": 0}
+    kwargs = {"api_key": (credentials.get("api_key") or "").strip(), "retry_after_send": False, "max_retries": 0}
     if timeout is not None:
         kwargs["timeout"] = timeout
     return Octen(**kwargs)
@@ -110,7 +110,7 @@ def _items(node: Any) -> Generator[dict, None, None]:
             yield from _items(value)
 
 
-def _snippet(item: dict, limit: int) -> str:
+def _snippet(item: dict, limit: int, keep_lines: bool = False) -> str:
     for key in _SNIPPET_KEYS:
         value = item.get(key)
         if isinstance(value, list):
@@ -118,8 +118,19 @@ def _snippet(item: dict, limit: int) -> str:
         if isinstance(value, dict):
             value = value.get("text") or value.get("content")
         if isinstance(value, str) and value.strip():
+            if keep_lines:
+                return value.replace("\r\n", "\n").strip()[:limit]
             return " ".join(value.split())[:limit]
     return ""
+
+
+def _token(value: Any) -> str:
+    # Design tokens: colors are objects with a hex code, font families are lists.
+    if isinstance(value, dict):
+        return str(value.get("hex") or "")
+    if isinstance(value, list):
+        return " / ".join(str(v) for v in value if v)
+    return str(value or "")
 
 
 def _facts(item: dict) -> str:
@@ -131,6 +142,13 @@ def _facts(item: dict) -> str:
         facts.append(f"Phone: {item['phone']}")
     if isinstance(item.get("opening_hours"), list) and item["opening_hours"]:
         facts.append("Hours: " + "; ".join(str(h) for h in item["opening_hours"]))
+    design = item.get("design_facts") if isinstance(item.get("design_facts"), dict) else {}
+    for label, key in (("Colors", "color"), ("Fonts", "fontFamily")):
+        tokens = design.get(key) if isinstance(design.get(key), dict) else {}
+        values = [f"{name} {_token(t.get('$value'))}" for name, t in tokens.items()
+                  if isinstance(t, dict) and _token(t.get("$value"))]
+        if values:
+            facts.append(f"{label}: " + ", ".join(values[:6]))
     attributes = item.get("attributes") if isinstance(item.get("attributes"), dict) else {}
     identifiers = item.get("identifiers") if isinstance(item.get("identifiers"), dict) else {}
     for label, value in (("Industry", attributes.get("industry")), ("HQ", attributes.get("hq_location")),
@@ -152,30 +170,37 @@ def _groups(data: Any) -> list[tuple[str | None, Any]]:
     return [(None, data)]
 
 
-def summarize(data: Any, limit: int = SUMMARY_LIMIT, snippet_limit: int = SNIPPET_LIMIT) -> str:
-    lines: list[str] = []
+def summarize(
+    data: Any, limit: int = SUMMARY_LIMIT, snippet_limit: int = SNIPPET_LIMIT, keep_lines: bool = False
+) -> str:
+    blocks: list[str] = []
     n = 0
     body = data.get("data", data) if isinstance(data, dict) else data
     for heading, node in _groups(body):
-        if heading is not None:
-            lines.append(f"Sub-query: {heading}")
+        lines = [f"Sub-query: {heading}"] if heading is not None else []
         for item in _items(node):
             n += 1
-            lines.append(_entry(n, item, snippet_limit))
+            lines.append(_entry(n, item, snippet_limit, keep_lines))
+        blocks.append("\n".join(lines))
     if not n:
         return "No results."
-    text = "\n".join(lines)
+    text = "\n".join(blocks)
     if len(text) <= limit:
         return text
-    return f"{text[: limit - len(TRUNCATED_NOTE) - 1]}\n{TRUNCATED_NOTE}"
+    room = limit - len(TRUNCATED_NOTE) - 1
+    if len(blocks) > 1:
+        # Give each sub-query an equal share so later ones are not cut away entirely.
+        share = room // len(blocks) - 1
+        return "\n".join(b[:share] for b in blocks) + f"\n{TRUNCATED_NOTE}"
+    return f"{text[:room]}\n{TRUNCATED_NOTE}"
 
 
-def _entry(n: int, item: dict, snippet_limit: int) -> str:
+def _entry(n: int, item: dict, snippet_limit: int, keep_lines: bool = False) -> str:
     link = next((item[k] for k in _LINK_KEYS if isinstance(item.get(k), str) and item[k]), None)
     entry = f"{n}. {item.get('name') or item.get('title') or link}"
     if link:
         entry += f"\n   {link}"
-    snippet = _snippet(item, snippet_limit)
+    snippet = _snippet(item, snippet_limit, keep_lines)
     if item.get("status") == "failed":
         snippet = f"Failed: {item.get('error_message') or 'unknown error'}"
     elif not snippet and item.get("highlights") == []:
@@ -194,6 +219,7 @@ def run(
     timeout: float | None = None,
     limit: int = SUMMARY_LIMIT,
     snippet_limit: int = SNIPPET_LIMIT,
+    keep_lines: bool = False,
 ) -> Generator[ToolInvokeMessage, None, None]:
     credentials = tool.runtime.credentials
     try:
@@ -203,7 +229,7 @@ def run(
     data = response.to_dict() if hasattr(response, "to_dict") else response
     # A variable, not a JSON message: Dify would append JSON to an agent's observation.
     yield tool.create_variable_message("result", data)
-    yield tool.create_text_message(summarize(data, limit, snippet_limit))
+    yield tool.create_text_message(summarize(data, limit, snippet_limit, keep_lines))
 
 
 def require_text(value: Any, name: str) -> str:

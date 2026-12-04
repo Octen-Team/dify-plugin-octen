@@ -64,3 +64,19 @@ def test_http_timeout_has_headroom_over_the_page_fetch_budget(fake_octen):
     # SDK docs: request_timeout should exceed the per-URL upstream timeout (default 30 s).
     invoke(ExtractTool, urls="https://a.com")
     assert fake_octen.inits[-1]["timeout"] >= 60
+
+
+@pytest.mark.parametrize("urls,expected", [
+    ("https://example.com/search?q=red,blue", ["https://example.com/search?q=red,blue"]),
+    ("https://a.com,https://b.com", ["https://a.com", "https://b.com"]),
+    ("https://a.com/x?t=1,2, https://b.com\nhttps://c.com", ["https://a.com/x?t=1,2", "https://b.com", "https://c.com"]),
+])
+def test_commas_inside_urls_are_kept(fake_octen, urls, expected):
+    invoke(ExtractTool, urls=urls)
+    assert fake_octen.last[1]["urls"] == expected
+
+
+def test_page_text_keeps_markdown_lines(fake_octen):
+    page = {"title": "Doc", "url": "https://a.com", "full_content": "```python\ndef f():\n    return 1\n```"}
+    fake_octen.result = FakeResponse({"data": {"results": [page]}})
+    assert "def f():\n    return 1" in invoke(ExtractTool, urls="https://a.com")[-1].message.text

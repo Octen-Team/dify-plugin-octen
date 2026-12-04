@@ -1,3 +1,4 @@
+import re
 from collections.abc import Generator
 from typing import Any
 
@@ -11,17 +12,27 @@ from tools._common import (
     limit_list,
     parse_choice,
     parse_int,
-    parse_list,
     run,
 )
 
 # The model reads pages through the text output, so it gets far more than a search snippet.
 TEXT_LIMIT = 20000
+# Split on new lines, and on commas only where the next URL starts; commas inside a URL stay.
+_URL_SEPARATOR = re.compile(r"\n|,\s*(?=https?://)")
+
+
+def split_urls(value: Any) -> list[str] | None:
+    urls: list[str] = []
+    for part in _URL_SEPARATOR.split(str(value or "")):
+        part = part.strip().rstrip(",").strip()
+        if part and part not in urls:
+            urls.append(part)
+    return urls or None
 
 
 class ExtractTool(Tool):
     def _invoke(self, tool_parameters: dict[str, Any]) -> Generator[ToolInvokeMessage, None, None]:
-        urls = limit_list(parse_list(tool_parameters.get("urls")), "urls", 20)
+        urls = limit_list(split_urls(tool_parameters.get("urls")), "urls", 20)
         if not urls:
             raise OctenToolError("urls is required: give 1 to 20 http or https URLs.")
         urls = [http_url(url, f"Each URL ({url})") for url in urls]
@@ -37,4 +48,5 @@ class ExtractTool(Tool):
             timeout=60,  # headroom over the 30 s per-URL fetch budget, as the SDK advises
             limit=TEXT_LIMIT,
             snippet_limit=TEXT_LIMIT // len(urls) - 200,
+            keep_lines=True,
         )

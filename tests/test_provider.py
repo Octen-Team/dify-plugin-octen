@@ -51,3 +51,8 @@ def test_client_never_retries(fake_octen):
     # The SDK retries 408/429/5xx even with retry_after_send=False; a 502/504 may follow a billed call.
     make_client({"api_key": KEY})
     assert fake_octen.inits[-1]["max_retries"] == 0
+
+
+def test_client_trims_the_key_like_validation_does(fake_octen):
+    make_client({"api_key": f"  {KEY}\n"})
+    assert fake_octen.inits[-1]["api_key"] == KEY
