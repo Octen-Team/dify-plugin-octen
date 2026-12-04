@@ -191,8 +191,15 @@ def summarize(
     if len(blocks) > 1:
         # Give each sub-query an equal share so later ones are not cut away entirely.
         share = room // len(blocks) - 1
-        return "\n".join(b[:share] for b in blocks) + f"\n{TRUNCATED_NOTE}"
+        return "\n".join(_fit(b, share) for b in blocks) + f"\n{TRUNCATED_NOTE}"
     return f"{text[:room]}\n{TRUNCATED_NOTE}"
+
+
+def _fit(block: str, share: int) -> str:
+    # A long sub-query heading may take at most a third of the share, so a result still fits.
+    heading, _, rest = block.partition("\n")
+    heading = heading[: max(share // 3, 1)]
+    return f"{heading}\n{rest}"[:share]
 
 
 def _entry(n: int, item: dict, snippet_limit: int, keep_lines: bool = False) -> str:
@@ -225,7 +232,7 @@ def run(
     try:
         response = call(make_client(credentials, timeout=timeout))
     except OctenError as exc:
-        raise OctenToolError(friendly_error(exc, secret=credentials.get("api_key"))) from None
+        raise OctenToolError(friendly_error(exc, secret=(credentials.get("api_key") or "").strip())) from None
     data = response.to_dict() if hasattr(response, "to_dict") else response
     # A variable, not a JSON message: Dify would append JSON to an agent's observation.
     yield tool.create_variable_message("result", data)

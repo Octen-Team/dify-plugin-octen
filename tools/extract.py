@@ -18,7 +18,7 @@ from tools._common import (
 # The model reads pages through the text output, so it gets far more than a search snippet.
 TEXT_LIMIT = 20000
 # Split on new lines, and on commas only where the next URL starts; commas inside a URL stay.
-_URL_SEPARATOR = re.compile(r"\n|,\s*(?=https?://)")
+_URL_SEPARATOR = re.compile(r"\n|,\s*(?=https?://)", re.IGNORECASE)
 
 
 def split_urls(value: Any) -> list[str] | None:

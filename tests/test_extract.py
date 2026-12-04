@@ -80,3 +80,8 @@ def test_page_text_keeps_markdown_lines(fake_octen):
     page = {"title": "Doc", "url": "https://a.com", "full_content": "```python\ndef f():\n    return 1\n```"}
     fake_octen.result = FakeResponse({"data": {"results": [page]}})
     assert "def f():\n    return 1" in invoke(ExtractTool, urls="https://a.com")[-1].message.text
+
+
+def test_uppercase_scheme_starts_a_new_url(fake_octen):
+    invoke(ExtractTool, urls="https://a.com/x?t=1,2,HTTPS://b.com")
+    assert fake_octen.last[1]["urls"] == ["https://a.com/x?t=1,2", "HTTPS://b.com"]

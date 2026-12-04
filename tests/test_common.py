@@ -237,3 +237,19 @@ def test_summarize_design_cards_list_colors_and_fonts():
                                             "body": {"$type": "fontFamily", "$value": ["Inter", "sans-serif"]}}}}
     text = summarize({"data": {"images": [card]}})
     assert "Colors: primary #f3af89" in text and "Fonts: heading Plus Jakarta Sans, body Inter / sans-serif" in text
+
+
+def test_run_redacts_the_trimmed_key(fake_octen):
+    fake_octen.error = OctenAPIError(f"Insufficient balance {KEY}", status_code=403, response_data={"code": 403})
+    with pytest.raises(OctenToolError) as e:
+        list(_EchoTool.from_credentials({"api_key": f"  {KEY}\n"})._invoke({"query": "q"}))
+    assert KEY not in str(e.value)
+
+
+def test_summarize_keeps_a_result_under_each_of_many_long_sub_queries():
+    groups = [{"query": f"q{g} " + "x" * 150, "results": [{"title": f"t{g}", "url": f"https://a.com/{g}",
+                                                       "highlight": "h" * 290}] * 5} for g in range(30)]
+    text = summarize({"data": {"search_results": groups}})
+    assert len(text) <= 4000
+    for g in range(30):
+        assert f"t{g}" in text
