@@ -17,7 +17,7 @@ class OctenProvider(ToolProvider):
             make_client({"api_key": api_key}).monitors.list(limit=1)
         except OctenAuthenticationError:
             raise ToolProviderCredentialValidationError(
-                "This Octen API key is not valid. Check it at https://octen.ai/platform/api-keys."
+                "This Octen API key is not valid. Check it on the Octen API platform."
             ) from None
         except OctenError:
             raise ToolProviderCredentialValidationError(
