@@ -6,7 +6,7 @@ from dify_plugin.entities.tool import ToolInvokeMessage
 from octen import OctenError
 from octen.models import FullContentOptions, HighlightOptions
 
-from tools._common import friendly_error, make_client
+from tools._common import OctenToolError, friendly_error, make_client, parse_int
 
 # Kept from the Marketplace octen/octen 0.0.x tool so upgraded workflows keep their inputs and outputs.
 
@@ -30,14 +30,18 @@ class OctenSearchTool(Tool):
         for name in ("time_basis", "start_time", "end_time"):
             if value := tool_parameters.get(name):
                 options[name] = value
-        options["highlight"] = HighlightOptions(
-            enable=tool_parameters.get("highlight_enabled", True),
-            max_tokens=int(tool_parameters.get("highlight_max_tokens", 512)),
-        )
-        if tool_parameters.get("full_content_enabled", False):
-            options["full_content"] = FullContentOptions(
-                enable=True, max_tokens=int(tool_parameters.get("full_content_max_tokens", 2048))
+        try:
+            options["highlight"] = HighlightOptions(
+                enable=tool_parameters.get("highlight_enabled", True),
+                max_tokens=_tokens(tool_parameters, "highlight_max_tokens", 512, 20000),
             )
+            if tool_parameters.get("full_content_enabled", False):
+                options["full_content"] = FullContentOptions(
+                    enable=True, max_tokens=_tokens(tool_parameters, "full_content_max_tokens", 2048, 100000)
+                )
+        except OctenToolError as exc:
+            yield self.create_text_message(str(exc))
+            return
         for name in ("format", "safesearch"):
             if value := tool_parameters.get(name):
                 options[name] = value
@@ -57,6 +61,12 @@ class OctenSearchTool(Tool):
             return
         yield self.create_json_message(data)
         yield self.create_text_message(_markdown(results))
+
+
+def _tokens(tool_parameters: dict[str, Any], name: str, default: int, most: int) -> int:
+    # Saved workflows can hold values outside the form's bounds; answer with text, as 0.0.x did.
+    value = parse_int(tool_parameters.get(name), name, 100, most)
+    return default if value is None else value
 
 
 def _markdown(results: list[dict]) -> str:

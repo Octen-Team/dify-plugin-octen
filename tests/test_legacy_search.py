@@ -85,3 +85,11 @@ def test_api_errors_answer_with_text_and_hide_the_key(fake_octen):
     fake_octen.error = OctenAPIError("Insufficient balance test-key", status_code=403, response_data={"code": 403})
     texts = [m.message.text for m in invoke(OctenSearchTool, query="q")]
     assert len(texts) == 1 and "Insufficient balance" in texts[0] and "test-key" not in texts[0]
+
+
+def test_out_of_range_token_limits_answer_with_text(fake_octen):
+    # Dify does not enforce number bounds on saved workflows; 0.0.2 answered API errors with text.
+    for params in ({"highlight_max_tokens": 99}, {"full_content_enabled": True, "full_content_max_tokens": 100001}):
+        texts = [m.message.text for m in invoke(OctenSearchTool, query="q", **params)]
+        assert len(texts) == 1 and "must be a whole number" in texts[0]
+    assert fake_octen.calls == []
