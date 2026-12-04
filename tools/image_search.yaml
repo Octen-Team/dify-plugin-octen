@@ -6,7 +6,7 @@ identity:
 description:
   human:
     en_US: Search images by text or by a similar image.
-  llm: Searches the web for images that match a text query, or that look like the image at image_url. Give at least one of
+  llm: Searches the web for images that match a text query, or that look like the image at image_url. Give exactly one of
     the two.
 parameters:
 - name: query
@@ -17,7 +17,7 @@ parameters:
   human_description:
     en_US: What the images should show.
   form: llm
-  llm_description: A description of the images to find. Optional when image_url is given.
+  llm_description: A description of the images to find. Leave empty when image_url is given.
 - name: image_url
   type: string
   required: false
@@ -26,7 +26,8 @@ parameters:
   human_description:
     en_US: An http or https URL of an image to find similar ones.
   form: llm
-  llm_description: An http or https URL of a reference image, to find images that look like it. Optional when query is given.
+  llm_description: An http or https URL of a reference image, to find images that look like it. Leave empty when query is
+    given.
 - name: count
   type: number
   required: false

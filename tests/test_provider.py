@@ -45,3 +45,9 @@ def test_client_disables_retry_after_send(fake_octen):
 def test_client_passes_timeout_when_given(fake_octen):
     make_client({"api_key": KEY}, timeout=120)
     assert fake_octen.inits[-1]["timeout"] == 120
+
+
+def test_client_never_retries(fake_octen):
+    # The SDK retries 408/429/5xx even with retry_after_send=False; a 502/504 may follow a billed call.
+    make_client({"api_key": KEY})
+    assert fake_octen.inits[-1]["max_retries"] == 0

@@ -47,10 +47,10 @@ Add the Octen tools you want to the agent. The model fills in the query (and the
 
 - Extract takes 1 to 20 `http` or `https` URLs.
 - Place Search takes both latitude and longitude, or neither (then name the area in the query, such as "coffee in Shibuya"); a radius needs both.
-- Image Search needs a query or a reference image URL, and takes at most 10 included or excluded domains.
+- Image Search takes a query or a reference image URL (not both), and takes at most 10 included or excluded domains.
 - Numbers must fall in the range shown for each setting.
 
-A request that may have reached the API is not sent again on a timeout, so a call is never billed twice. The error says you can retry.
+The plugin does not retry failed requests, so a call is never billed twice. The error says when you can retry.
 
 ## Billing
 

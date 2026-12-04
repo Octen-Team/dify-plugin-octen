@@ -34,6 +34,7 @@ class ExtractTool(Tool):
         yield from run(
             self,
             lambda client: client.extract.extract(urls=urls, **options),
+            timeout=60,  # headroom over the 30 s per-URL fetch budget, as the SDK advises
             limit=TEXT_LIMIT,
             snippet_limit=TEXT_LIMIT // len(urls) - 200,
         )

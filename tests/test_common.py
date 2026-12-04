@@ -17,6 +17,7 @@ from tools._common import (
     OctenToolError,
     drop_unset,
     friendly_error,
+    http_url,
     parse_choice,
     parse_int,
     parse_list,
@@ -166,3 +167,44 @@ def test_summarize_says_when_no_passage_matches():
 def test_summarize_shows_why_a_page_failed():
     item = {"url": "https://nope.test/x", "status": "failed", "error_message": "Failed to resolve domain"}
     assert "Failed: Failed to resolve domain" in summarize({"data": {"results": [item]}})
+
+
+
+def test_summarize_keeps_part_of_a_long_single_line_body():
+    item = {"title": "T", "url": "https://a.com/" + "p" * 300, "full_content": "b" * 25000}
+    text = summarize({"data": {"results": [item]}}, limit=20000, snippet_limit=19800)
+    assert len(text) <= 20000 and text.endswith("(truncated: see the result output for every result)")
+    assert text.count("b") > 15000
+
+
+# Card shapes recorded from the live Place / Business / Broad responses on 2026-12-04 (local Dify run 4).
+def test_summarize_place_cards_list_rating_phone_and_hours():
+    place = {"name": "Blue Bottle", "address": "66 Mint St", "website": "https://bb.com", "rating": 4.5,
+             "review_count": 120, "phone": "+1 510-653-3394", "opening_hours": ["Monday: 7AM-5PM", "Tuesday: 7AM-5PM"]}
+    text = summarize({"data": {"places": [place]}})
+    for fact in ("Rating 4.5 (120 reviews)", "+1 510-653-3394", "Monday: 7AM-5PM; Tuesday: 7AM-5PM"):
+        assert fact in text
+
+
+def test_summarize_company_cards_list_key_facts():
+    entity = {"name": "NVIDIA", "type": "company", "summary": "Makes GPUs.",
+              "attributes": {"industry": "Semiconductors", "hq_location": "Santa Clara, CA", "founded_year": 1993},
+              "identifiers": {"website": "nvidia.com", "stock_ticker": "NASDAQ:NVDA"},
+              "key_people": [{"name": "Jensen Huang", "title": "CEO"}]}
+    text = summarize({"data": {"entities": [entity]}})
+    for fact in ("Makes GPUs.", "Industry: Semiconductors", "HQ: Santa Clara, CA", "Founded: 1993",
+                 "Ticker: NASDAQ:NVDA", "Key people: Jensen Huang (CEO)"):
+        assert fact in text
+
+
+def test_summarize_groups_broad_search_by_sub_query():
+    groups = [{"query": "A vs B: A", "results": [{"title": "a1", "url": "https://a.com"}]},
+              {"query": "A vs B: B", "results": [{"title": "b1", "url": "https://a.com"}]}]
+    text = summarize({"data": {"queries": ["A vs B: A", "A vs B: B"], "search_results": groups}})
+    assert text.index("Sub-query: A vs B: A") < text.index("a1") < text.index("Sub-query: A vs B: B") < text.index("b1")
+
+
+@pytest.mark.parametrize("url", ["https://a.com:abc/x", "http://[::1", "https://a.com:99999"])
+def test_http_url_refuses_bad_ports_and_brackets(url):
+    with pytest.raises(OctenToolError, match="must be an http or https URL"):
+        http_url(url, "image_url")

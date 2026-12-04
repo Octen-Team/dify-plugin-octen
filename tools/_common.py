@@ -28,8 +28,8 @@ class OctenToolError(Exception):
 
 
 def make_client(credentials: dict, timeout: float | None = None) -> Octen:
-    # A request that may have reached the API is never sent again: each call is billed.
-    kwargs = {"api_key": credentials.get("api_key", ""), "retry_after_send": False}
+    # No retries: the SDK retries 5xx even with retry_after_send=False, and a 502/504 may follow a billed call.
+    kwargs = {"api_key": credentials.get("api_key", ""), "retry_after_send": False, "max_retries": 0}
     if timeout is not None:
         kwargs["timeout"] = timeout
     return Octen(**kwargs)
@@ -122,28 +122,70 @@ def _snippet(item: dict, limit: int) -> str:
     return ""
 
 
+def _facts(item: dict) -> str:
+    facts = []
+    if item.get("rating") is not None:
+        reviews = f" ({item['review_count']} reviews)" if item.get("review_count") is not None else ""
+        facts.append(f"Rating {item['rating']}{reviews}")
+    if isinstance(item.get("phone"), str):
+        facts.append(f"Phone: {item['phone']}")
+    if isinstance(item.get("opening_hours"), list) and item["opening_hours"]:
+        facts.append("Hours: " + "; ".join(str(h) for h in item["opening_hours"]))
+    attributes = item.get("attributes") if isinstance(item.get("attributes"), dict) else {}
+    identifiers = item.get("identifiers") if isinstance(item.get("identifiers"), dict) else {}
+    for label, value in (("Industry", attributes.get("industry")), ("HQ", attributes.get("hq_location")),
+                         ("Founded", attributes.get("founded_year")), ("Ticker", identifiers.get("stock_ticker"))):
+        if value not in (None, ""):
+            facts.append(f"{label}: {value}")
+    people = [p for p in item.get("key_people") or [] if isinstance(p, dict) and p.get("name")][:5]
+    if people:
+        facts.append("Key people: " + ", ".join(f"{p['name']} ({p['title']})" if p.get("title") else p["name"]
+                                                for p in people))
+    return " · ".join(facts)
+
+
+def _groups(data: Any) -> list[tuple[str | None, Any]]:
+    # Broad Search returns one result list per generated sub-query; keep them apart for the model.
+    groups = data.get("search_results") if isinstance(data, dict) else None
+    if isinstance(groups, list) and groups and all(isinstance(g, dict) and "query" in g for g in groups):
+        return [(str(g["query"]), g.get("results")) for g in groups]
+    return [(None, data)]
+
+
 def summarize(data: Any, limit: int = SUMMARY_LIMIT, snippet_limit: int = SNIPPET_LIMIT) -> str:
     lines: list[str] = []
-    for n, item in enumerate(_items(data.get("data", data) if isinstance(data, dict) else data), 1):
-        link = next((item[k] for k in _LINK_KEYS if isinstance(item.get(k), str) and item[k]), None)
-        entry = f"{n}. {item.get('name') or item.get('title') or link}"
-        if link:
-            entry += f"\n   {link}"
-        snippet = _snippet(item, snippet_limit)
-        if item.get("status") == "failed":
-            snippet = f"Failed: {item.get('error_message') or 'unknown error'}"
-        elif not snippet and item.get("highlights") == []:
-            snippet = "No passage on this page matches the query."
-        if snippet:
-            entry += f"\n   {snippet}"
-        lines.append(entry)
-    if not lines:
+    n = 0
+    body = data.get("data", data) if isinstance(data, dict) else data
+    for heading, node in _groups(body):
+        if heading is not None:
+            lines.append(f"Sub-query: {heading}")
+        for item in _items(node):
+            n += 1
+            lines.append(_entry(n, item, snippet_limit))
+    if not n:
         return "No results."
     text = "\n".join(lines)
     if len(text) <= limit:
         return text
-    cut = text[: limit - len(TRUNCATED_NOTE) - 2].rsplit("\n", 1)[0]
-    return f"{cut}\n{TRUNCATED_NOTE}"
+    return f"{text[: limit - len(TRUNCATED_NOTE) - 1]}\n{TRUNCATED_NOTE}"
+
+
+def _entry(n: int, item: dict, snippet_limit: int) -> str:
+    link = next((item[k] for k in _LINK_KEYS if isinstance(item.get(k), str) and item[k]), None)
+    entry = f"{n}. {item.get('name') or item.get('title') or link}"
+    if link:
+        entry += f"\n   {link}"
+    snippet = _snippet(item, snippet_limit)
+    if item.get("status") == "failed":
+        snippet = f"Failed: {item.get('error_message') or 'unknown error'}"
+    elif not snippet and item.get("highlights") == []:
+        snippet = "No passage on this page matches the query."
+    if snippet:
+        entry += f"\n   {snippet}"
+    facts = _facts(item)
+    if facts:
+        entry += f"\n   {facts}"
+    return entry
 
 
 def run(
@@ -190,9 +232,14 @@ def http_url(value: Any, name: str) -> str | None:
     text = str(value or "").strip()
     if not text:
         return None
-    parsed = urlparse(text)
+    message = f"{name} must be an http or https URL."
+    try:
+        parsed = urlparse(text)
+        parsed.port  # noqa: B018 - raises ValueError on a non-numeric or out-of-range port
+    except ValueError:
+        raise OctenToolError(message) from None
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        raise OctenToolError(f"{name} must be an http or https URL.")
+        raise OctenToolError(message)
     return text
 
 

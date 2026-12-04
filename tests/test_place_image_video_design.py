@@ -81,3 +81,11 @@ def test_design_defaults_keep_web_results_on(fake_octen):
 def test_design_image_count_range(fake_octen):
     with pytest.raises(OctenToolError, match="image_count must be a whole number from 1 to 100"):
         invoke(DesignSearchTool, query="x", image_count=101)
+
+
+
+def test_image_refuses_query_and_url_together(fake_octen):
+    # SDK image_search: exactly one of query / image_url.
+    with pytest.raises(OctenToolError, match="not both"):
+        invoke(ImageSearchTool, query="bridge", image_url="https://a.com/x.jpg")
+    assert fake_octen.calls == []

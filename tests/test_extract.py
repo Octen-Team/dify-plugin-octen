@@ -58,3 +58,9 @@ def test_text_shares_the_budget_across_pages(fake_octen):
     assert len(text) <= 20000
     assert "P0" in text and "P1" in text and "truncated" not in text
     assert text.count("v") >= 19000
+
+
+def test_http_timeout_has_headroom_over_the_page_fetch_budget(fake_octen):
+    # SDK docs: request_timeout should exceed the per-URL upstream timeout (default 30 s).
+    invoke(ExtractTool, urls="https://a.com")
+    assert fake_octen.inits[-1]["timeout"] >= 60

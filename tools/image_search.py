@@ -22,6 +22,8 @@ class ImageSearchTool(Tool):
         image_url = http_url(tool_parameters.get("image_url"), "image_url")
         if query is None and image_url is None:
             raise OctenToolError("Give a query or image_url to search images.")
+        if query is not None and image_url is not None:
+            raise OctenToolError("Give a query or image_url, not both.")
         options = drop_unset(
             query=query,
             image_url=image_url,
