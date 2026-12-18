@@ -1,0 +1,92 @@
+"""The request bodies the web and image tools send, through the real octen client.
+
+EXPECTED was recorded on dify-plugin-octen 037b21e (0.1.1) with octen 0.14.0, the version its
+requirements.txt pinned. A difference means a tool now sends another request, from this
+plugin or from an octen upgrade.
+"""
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+
+from tests.conftest import invoke
+from tools.broad_search import BroadSearchTool
+from tools.image_search import ImageSearchTool
+from tools.web_search import WebSearchTool
+from tools.web_search_premier import WebSearchPremierTool
+
+CANNED = {"code": 0, "msg": "success", "request_id": "rid", "data": {"results": []}, "meta": {}}
+
+WEB = {
+    "query": "rust async runtimes",
+    "count": 7,
+    "include_domains": "docs.rs, github.com",
+    "exclude_domains": "spam.example",
+    "time_range": "month",
+    "language": "en",
+    "full_content": True,
+    "result_type": "dynamic",
+    "safesearch": "off",
+}
+WEB_BODY = {
+    "query": "rust async runtimes",
+    "count": 7,
+    "include_domains": ["docs.rs", "github.com"],
+    "exclude_domains": ["spam.example"],
+    "language": ["en"],
+    "time_range": "month",
+    "full_content": {"enable": True, "max_tokens": 2048},
+    "result_type": "dynamic",
+    "safesearch": "off",
+}
+
+CASES: dict[str, tuple[Any, dict[str, Any], str, dict[str, Any]]] = {
+    "web_search": (WebSearchTool, WEB, "/search", WEB_BODY),
+    "web_search_premier": (WebSearchPremierTool, WEB, "/search-premier", WEB_BODY),
+    "broad_search": (
+        BroadSearchTool,
+        {**WEB, "max_queries": 4},
+        "/broad-search",
+        {
+            "query": "rust async runtimes",
+            "max_queries": 4,
+            "search_options": {k: v for k, v in WEB_BODY.items() if k != "query"},
+        },
+    ),
+    "image_search": (
+        ImageSearchTool,
+        {"query": "golden gate bridge", "count": 8, "include_domains": "wikimedia.org", "safesearch": "strict"},
+        "/image-search",
+        {
+            "inputs": [{"type": "text", "data": "golden gate bridge"}],
+            "count": 8,
+            "include_domains": ["wikimedia.org"],
+            "safesearch": "strict",
+        },
+    ),
+    "image_search_url": (
+        ImageSearchTool,
+        {"image_url": "https://upload.wikimedia.org/a.jpg"},
+        "/image-search",
+        {"inputs": [{"type": "image", "url": "https://upload.wikimedia.org/a.jpg"}]},
+    ),
+}
+
+
+def send(tool_cls: Any, params: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
+    calls = []
+
+    def fake(self, method, endpoint, timeout=None, json=None, params=None, **kwargs):
+        calls.append((method, endpoint, json))
+        return CANNED
+
+    with patch("octen.core.http_client.HTTPClient.request", fake):
+        invoke(tool_cls, **params)
+    assert len(calls) == 1, calls
+    return calls[0]
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_request_body_matches_the_recorded_one(name):
+    tool_cls, params, endpoint, body = CASES[name]
+    assert send(tool_cls, params) == ("POST", endpoint, body)
