@@ -14,6 +14,7 @@ from tools._common import (
     parse_list,
     run,
 )
+from tools._web import user_location
 
 
 class ImageSearchTool(Tool):
@@ -27,9 +28,10 @@ class ImageSearchTool(Tool):
         options = drop_unset(
             query=query,
             image_url=image_url,
-            count=parse_int(tool_parameters.get("count"), "count", 1, 10),
+            count=parse_int(tool_parameters.get("count"), "count", 1, 30),
             include_domains=limit_list(parse_list(tool_parameters.get("include_domains")), "include_domains", 10),
             exclude_domains=limit_list(parse_list(tool_parameters.get("exclude_domains")), "exclude_domains", 10),
             safesearch=parse_choice(tool_parameters.get("safesearch"), "safesearch", ("strict", "off")),
+            user_location=user_location(tool_parameters),
         )
         yield from run(self, lambda client: client.image_search.search(**options))

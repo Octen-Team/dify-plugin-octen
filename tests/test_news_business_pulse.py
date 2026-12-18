@@ -52,3 +52,9 @@ def test_pulse_count_range_and_mode_choice(fake_octen):
     with pytest.raises(OctenToolError, match="mode must be one of: lite, standard"):
         invoke(PulseSearchTool, query="q", mode="deep")
     assert fake_octen.calls == []
+
+
+@pytest.mark.parametrize("tool_cls", [NewsSearchTool, BusinessSearchTool])
+def test_news_and_business_send_no_location(fake_octen, tool_cls):
+    invoke(tool_cls, query="q", city="Paris", country="FR")
+    assert "user_location" not in fake_octen.last[1]

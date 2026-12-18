@@ -51,7 +51,7 @@ def test_image_by_text_or_url(fake_octen):
     ({}, "query or image_url"),
     ({"image_url": "ftp://x/y.png"}, "image_url must be an http or https URL"),
     ({"query": "x", "include_domains": ",".join(f"d{i}.com" for i in range(11))}, "include_domains takes at most 10"),
-    ({"query": "x", "count": 11}, "count must be a whole number from 1 to 10"),
+    ({"query": "x", "count": 31}, "count must be a whole number from 1 to 30"),
 ])
 def test_image_refusals_send_nothing(fake_octen, params, message):
     with pytest.raises(OctenToolError, match=message):
@@ -89,3 +89,8 @@ def test_image_refuses_query_and_url_together(fake_octen):
     with pytest.raises(OctenToolError, match="not both"):
         invoke(ImageSearchTool, query="bridge", image_url="https://a.com/x.jpg")
     assert fake_octen.calls == []
+
+
+def test_image_count_accepts_30(fake_octen):
+    invoke(ImageSearchTool, query="x", count=30)
+    assert fake_octen.last[1]["count"] == 30
