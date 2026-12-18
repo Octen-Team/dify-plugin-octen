@@ -1,6 +1,6 @@
 [project]
 name = "dify-plugin-octen"
-version = "0.1.0"
+version = "0.1.2"
 description = "Octen plugin for Dify"
 requires-python = ">=3.12"
 

@@ -2,7 +2,7 @@
 
 This plugin does not collect, store or log any user data.
 
-When a tool runs, the plugin sends the tool's inputs (search queries, URLs to extract, place coordinates, reference image URLs and the settings chosen on the tool) and your Octen API key to the Octen API at `https://api.octen.ai`. Octen processes that data under the [Octen Privacy Policy](https://octen.ai/privacy-policy).
+When a tool runs, the plugin sends the tool's inputs (search queries, URLs to extract, place coordinates, the user's approximate location (city, region, country and time zone) when one is given, reference image URLs and the settings chosen on the tool) and your Octen API key to the Octen API at `https://api.octen.ai`. Octen processes that data under the [Octen Privacy Policy](https://octen.ai/privacy-policy).
 
 The plugin sends data to no other third party.
 

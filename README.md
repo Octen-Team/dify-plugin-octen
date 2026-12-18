@@ -46,13 +46,13 @@ Add a tool node, pick an Octen tool and fill in its inputs. Inputs such as the q
 
 ## Use in an agent
 
-Add the Octen tools you want to the agent. The model fills in the query (and the URLs for Extract, a reference image URL for Image Search, or the coordinates for Place Search); the settings you set on each tool stay fixed. Adding only the tools the agent needs keeps the model's tool list short.
+Add the Octen tools you want to the agent. The model fills in the query (and the URLs for Extract, a reference image URL for Image Search, or the coordinates for Place Search); the settings you set on each tool stay fixed. Web Search, Web Search Premier, Broad Search and Image Search also take the user's approximate location (city, region, country and time zone), which the model fills in when the location matters to the question; to tell it where the user is, say so in the agent's instructions, for example "The user is in San Francisco, California, US." Empty fields are not sent, and the API checks the values. Adding only the tools the agent needs keeps the model's tool list short.
 
 ## Inputs that are checked before any request
 
 - Extract takes 1 to 20 `http` or `https` URLs, one per line or separated by commas. Commas inside a URL are kept.
 - Place Search takes both latitude and longitude, or neither (then name the area in the query, such as "coffee in Shibuya"); a radius needs both.
-- Image Search takes a query or a reference image URL (not both), and takes at most 10 included or excluded domains.
+- Image Search takes a query or a reference image URL (not both), and takes at most 10 included or excluded domains. Its count is 1 to 30.
 - Numbers must fall in the range shown for each setting.
 
 The plugin does not retry failed requests, so a call is never billed twice. The error says when you can retry.
