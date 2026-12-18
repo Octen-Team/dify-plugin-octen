@@ -20,12 +20,9 @@ def full_content(value: Any) -> FullContentOptions | None:
 
 
 def user_location(params: dict[str, Any]) -> dict[str, Any] | None:
-    """The user's approximate location; blank fields are left out and the API checks the rest."""
-    fields = {
-        key: params[key]
-        for key in ("city", "region", "country", "timezone")
-        if params.get(key) is not None and str(params[key]).strip()
-    }
+    """The user's approximate location; values are trimmed, blank ones left out, and the API checks the rest."""
+    values = {key: params.get(key) for key in ("city", "region", "country", "timezone")}
+    fields = {key: str(value).strip() for key, value in values.items() if value is not None and str(value).strip()}
     return {"type": "approximate", **fields} if fields else None
 
 

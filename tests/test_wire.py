@@ -122,3 +122,12 @@ def test_blank_fields_are_left_out(name):
     tool_cls, params, endpoint, body = CASES[name]
     sent = send(tool_cls, {**params, "city": "  ", "country": "US", "region": None})
     assert sent == ("POST", endpoint, with_location(name, body, {"type": "approximate", "country": "US"}))
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_location_values_are_trimmed(name):
+    # Same trimming as the other text inputs of this plugin (tools/_common.py).
+    tool_cls, params, endpoint, body = CASES[name]
+    sent = send(tool_cls, {**params, "city": " San Francisco ", "country": "US\n"})
+    location = {"type": "approximate", "city": "San Francisco", "country": "US"}
+    assert sent == ("POST", endpoint, with_location(name, body, location))
