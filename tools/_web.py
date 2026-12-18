@@ -19,6 +19,16 @@ def full_content(value: Any) -> FullContentOptions | None:
     return FullContentOptions(enable=True) if value is True else None
 
 
+def user_location(params: dict[str, Any]) -> dict[str, Any] | None:
+    """The user's approximate location; blank fields are left out and the API checks the rest."""
+    fields = {
+        key: params[key]
+        for key in ("city", "region", "country", "timezone")
+        if params.get(key) is not None and str(params[key]).strip()
+    }
+    return {"type": "approximate", **fields} if fields else None
+
+
 def web_options(params: dict[str, Any]) -> dict[str, Any]:
     return drop_unset(
         count=parse_int(params.get("count"), "count", 1, 100),
@@ -29,6 +39,7 @@ def web_options(params: dict[str, Any]) -> dict[str, Any]:
         full_content=full_content(params.get("full_content")),
         result_type=parse_choice(params.get("result_type"), "result_type", ("standard", "dynamic")),
         safesearch=parse_choice(params.get("safesearch"), "safesearch", ("strict", "off")),
+        user_location=user_location(params),
     )
 
 

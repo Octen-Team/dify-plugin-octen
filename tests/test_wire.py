@@ -90,3 +90,35 @@ def send(tool_cls: Any, params: dict[str, Any]) -> tuple[str, str, dict[str, Any
 def test_request_body_matches_the_recorded_one(name):
     tool_cls, params, endpoint, body = CASES[name]
     assert send(tool_cls, params) == ("POST", endpoint, body)
+
+
+# Placement: top level on /search, /search-premier and /image-search, inside search_options on
+# /broad-search (public API reference; Broad Search checked against the live API on 2026-12-17).
+LOCATION = {"city": "San Francisco", "region": "California", "country": "US", "timezone": "America/Los_Angeles"}
+LOCATION_BODY = {"type": "approximate", **LOCATION}
+
+
+def with_location(name: str, body: dict[str, Any], location: dict[str, Any]) -> dict[str, Any]:
+    if name == "broad_search":
+        return {**body, "search_options": {**body["search_options"], "user_location": location}}
+    return {**body, "user_location": location}
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_location_adds_only_user_location(name):
+    tool_cls, params, endpoint, body = CASES[name]
+    assert send(tool_cls, {**params, **LOCATION}) == ("POST", endpoint, with_location(name, body, LOCATION_BODY))
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_empty_strings_send_no_location(name):
+    tool_cls, params, endpoint, body = CASES[name]
+    blank = {"city": "", "region": "", "country": "", "timezone": ""}
+    assert send(tool_cls, {**params, **blank}) == ("POST", endpoint, body)
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_blank_fields_are_left_out(name):
+    tool_cls, params, endpoint, body = CASES[name]
+    sent = send(tool_cls, {**params, "city": "  ", "country": "US", "region": None})
+    assert sent == ("POST", endpoint, with_location(name, body, {"type": "approximate", "country": "US"}))

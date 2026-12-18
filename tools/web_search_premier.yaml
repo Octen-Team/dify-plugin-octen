@@ -121,6 +121,42 @@ parameters:
   - value: 'off'
     label:
       en_US: 'Off'
+- name: city
+  type: string
+  required: false
+  label:
+    en_US: City
+  human_description:
+    en_US: "The user's approximate location: free text city name."
+  form: llm
+  llm_description: "The user's approximate location: free text city name."
+- name: region
+  type: string
+  required: false
+  label:
+    en_US: Region
+  human_description:
+    en_US: "The user's approximate location: free text region, such as a state or province."
+  form: llm
+  llm_description: "The user's approximate location: free text region, such as a state or province."
+- name: country
+  type: string
+  required: false
+  label:
+    en_US: Country
+  human_description:
+    en_US: "The user's approximate location: a two-letter ISO 3166-1 alpha-2 country code, or a country name."
+  form: llm
+  llm_description: "The user's approximate location: a two-letter ISO 3166-1 alpha-2 country code, or a country name."
+- name: timezone
+  type: string
+  required: false
+  label:
+    en_US: Time zone
+  human_description:
+    en_US: "The user's approximate location: an IANA time zone."
+  form: llm
+  llm_description: "The user's approximate location: an IANA time zone."
 output_schema:
   type: object
   properties:
